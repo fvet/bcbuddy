@@ -11,6 +11,12 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+### Fixed
+
+- **The problem report fills the whole side panel.** It no longer stops short
+  of the bottom of the window, so the message box and the Email button stay in
+  view.
+
 <!-- --8<-- [start:released] -->
 
 ## 1.1.3 — 2026-11-18

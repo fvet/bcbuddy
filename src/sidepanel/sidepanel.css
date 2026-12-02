@@ -52,6 +52,7 @@
    is taller than the panel and shows a scrollbar for nothing. */
 html { background: var(--ground); }
 html, body { margin: 0; }
+html { height: 100%; }
 body {
   background: var(--ground);
   color: var(--text);
@@ -156,12 +157,14 @@ kbd {
 .stack { display: flex; flex-direction: column; gap: 12px; }
 #help-capture { padding: 0 12px 16px; }
 
-/* While a report is open the panel is exactly as tall as the window. The
+/* While a report is open the panel is exactly as tall as the window (100% of
+   html, not 100vh: the side panel's vh can come out shorter than its real
+   height, which left a dead strip under the report). The
    list of screenshots takes what is left and scrolls on its own, so the
    message box and the actions below it stay in view however many steps
    there are. Its heading stays put; only the steps move. Should even that
    not fit (a very short window), the whole report scrolls instead. */
-:has(> #view-help:not([hidden])) { display: flex; flex-direction: column; height: 100vh; }
+:has(> #view-help:not([hidden])) { display: flex; flex-direction: column; height: 100%; }
 :has(> #view-help:not([hidden])) > .head { flex: none; }
 #view-help:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
 #view-help > #help-capture { flex: 1; min-height: 0; overflow-y: auto; }
