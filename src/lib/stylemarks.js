@@ -267,7 +267,7 @@
   /** Text below 4.5:1 on its own background flips to black or white. */
   function contrastPass(table, todo) {
     var doc = table.ownerDocument;
-    var win = doc.defaultView;
+    var win = doc.defaultView || window;
     for (var i = 0; i < todo.length; i++) {
       var row = todo[i].row;
       if (isSelected(row)) continue;
@@ -312,7 +312,7 @@
    * and click / keyup listeners on the body, which BC rebuilds on change.
    */
   function attach(doc) {
-    var win = doc.defaultView;
+    var win = doc.defaultView || window;
     var watched = [];
     var styleEl = null;
 
