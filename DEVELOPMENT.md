@@ -27,10 +27,12 @@ src/
   lib/copyvalues.js    copy values: the copy icon on read-only values
   lib/weeknumbers.js   week numbers in the date picker
   lib/errorreport.js   Report a problem link in BC's error dialogs
-  lib/shortcuts.js     the BC Buddy icon in the top bar, the floating
+  lib/shortcuts.js     the BC Buddy icon in the top bar, the docked
                        shortcuts panel and the feed for the side panel
   sidepanel/           the browser side panel: start view and keyboard
                        shortcuts (sidepanel.js), Help & feedback (help.js)
+  shared/keys-look.css the look of the keyboard shortcuts, the same in the
+                       browser side panel and on the page
   support/             Help & feedback's area selection and drawing editor,
                        injected into the tab only while one runs
   content/content.js   draws frame, banner, ribbon, title and favicon;

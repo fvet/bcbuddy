@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/options/options.html"
+        ],
+        "createdAt": "2026-12-12T18:30:29.053Z",
+        "reason": "False positive: the favicon img has no src in the HTML on purpose; src is set at runtime by options-cards.js (drawFavicon, signature check)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/options/options.html"
+        ],
+        "createdAt": "2026-12-12T18:30:29.200Z",
+        "reason": "Intentional: the rule colour stripe on a rule card marks which colour the rule has, same as its swatch; kept as designed (not user-confirmed)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/options/options.css"
+        ],
+        "createdAt": "2026-12-12T18:30:29.340Z",
+        "reason": "Intentional: same rule colour stripe on .rule cards (options.html rule and style templates); kept as designed (not user-confirmed)"
+      }
+    ]
+  }
+}

@@ -55,7 +55,7 @@ body {
 h1 { font-size: 19px; margin: 0; }
 h2 { font-size: 16px; margin: 0; }
 h3 { font-size: 14px; margin: 0 0 6px; }
-h4 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.rule__section h3 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 p { margin: 0 0 10px; }
 code {
   background: var(--surface-2);
@@ -538,7 +538,7 @@ input[type="checkbox"].toggle:disabled { opacity: .5; cursor: default; }
 /* The same + beside a small card heading (Conditions): smaller, and the
    heading's bottom margin moves to the row so the + does not add height. */
 .rule__section > .section-title { margin-bottom: 8px; }
-.rule__section > .section-title h4 { margin: 0; }
+.rule__section > .section-title h3 { margin: 0; }
 .rule__section > .section-title .icon-btn--add { padding: 0 2px; }
 .rule__section > .section-title .icon-btn--add .btn__icon { width: 14px; height: 14px; }
 .grid { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -548,7 +548,7 @@ input[type="checkbox"].toggle:disabled { opacity: .5; cursor: default; }
 /* The Colour heading stands in for that field's label: same height, so the
    palette lines up with the selects beside it. */
 .grid--style .field > span,
-.grid--style .field > h4 { margin: 0; line-height: 18px; }
+.grid--style .field > h3 { margin: 0; line-height: 18px; }
 
 /* -------------------------------------------------------------- tester */
 

@@ -281,7 +281,8 @@ html[data-bcb-panes] body > div[style*="--panel-width"] {
   position: relative;
 }
 html[data-bcb-panes] .designer > .pane-content > .designer-design-pane.expanded::before,
-html[data-bcb-panes] body > div[style*="--panel-width"]::before {
+html[data-bcb-panes] body > div[style*="--panel-width"]::before,
+html[data-bcb-panes] #bcb-keys::before {
   content: "";
   position: absolute;
   top: 0;
@@ -292,7 +293,8 @@ html[data-bcb-panes] body > div[style*="--panel-width"]::before {
   cursor: col-resize;
 }
 html[data-bcb-pane-drag] .designer > .pane-content > .designer-design-pane.expanded::before,
-html[data-bcb-pane-drag] body > div[style*="--panel-width"]::before {
+html[data-bcb-pane-drag] body > div[style*="--panel-width"]::before,
+html[data-bcb-pane-drag] #bcb-keys::before {
   background: linear-gradient(to right, var(--bc-sldaccn, #00838f) 2px, transparent 2px);
 }
 html[data-bcb-pane-drag] body {
@@ -309,6 +311,10 @@ html[data-bcb-pane-design] .designer:not(.inspector) > .pane-content > .designer
 }
 html[data-bcb-pane-side] body > div[style*="--panel-width"] {
   --panel-width: clamp(240px, var(--bcb-pane-side), calc(100vw - 240px)) !important;
+}
+/* The shortcuts panel's saved width feeds the client frame's width too. */
+html[data-bcb-pane-keys] {
+  --bcb-keys-w: clamp(240px, var(--bcb-pane-keys), calc(100vw - 240px));
 }
 
 /* Copy values: the one icon, our own element in body, placed with a
@@ -354,71 +360,46 @@ html[data-bcb-newtab] .spa-view[data-bcb-origin] ~ .spa-view {
 /* Keyboard shortcuts (shortcuts.js). The panel is our own element in the top
    window's body, under BC's top bar. `all: initial` keeps the shell's styles
    off it. */
+/* A docked pane, like BC's Help and Copilot: the right edge of the window,
+   from under BC's top bar (shortcuts.js sets top) to the bottom. While it is
+   open, shortcuts.js sets data-bcb-keys-open on the top page, and BC's client
+   frame gives the panel its width, as BC's own panes do. One attribute on
+   <html>: nothing runs per row. */
+html[data-bcb-keys-open] iframe.designer-client-frame {
+  width: calc(100% - var(--bcb-keys-w, 400px)) !important;
+  max-width: calc(100% - var(--bcb-keys-w, 400px)) !important;
+}
+/* The panel on the page. Its look (colours, type, cards, keys) is the shared
+   one in src/shared/keys-look.css, the same as the browser's side panel; this
+   block adds only what is specific to the page: its place, the (?) tips and
+   the footer. all: initial keeps BC's page styles off it. */
 #bcb-keys {
   all: initial;
   display: block;
   position: fixed;
-  right: 16px;
+  right: 0;
+  bottom: 0;
   z-index: 2147483646;
   box-sizing: border-box;
-  width: 400px;
-  max-width: calc(100vw - 32px);
+  width: var(--bcb-keys-w, 400px);
+  max-width: 100vw;
   overflow: auto;
-  padding: 16px 18px 14px;
-  border-radius: 8px;
-  background: #fff;
-  color: #201f1e;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .24);
-  font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+  padding: 0 0 12px;
+  color: var(--text);
+  background: var(--ground);
+  border-left: 1px solid var(--card-line);
+  box-shadow: -6px 0 18px rgba(0, 0, 0, .12);
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 #bcb-keys:focus { outline: none; }
-#bcb-keys .bcb-keys__head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  /* The grip the panel is dragged by (shortcuts.js, draggable). */
-  cursor: move; user-select: none; touch-action: none;
-}
-#bcb-keys h2 { margin: 0; font: 600 17px/1.3 "Segoe UI", system-ui, sans-serif; }
-#bcb-keys h3 {
-  margin: 16px 0 8px;
-  font: 600 12px/1.3 "Segoe UI", system-ui, sans-serif;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: #00718c;
-}
-#bcb-keys .bcb-keys__close {
-  all: unset;
-  cursor: pointer;
-  padding: 0 6px;
-  border-radius: 4px;
-  font-size: 18px;
-  line-height: 24px;
-  color: #605e5c;
-}
-#bcb-keys .bcb-keys__close:hover { background: #f3f2f1; color: #201f1e; }
-#bcb-keys .bcb-keys__close:focus-visible { outline: 2px solid #00718c; }
-#bcb-keys dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 7px 14px;
-  align-items: center;
-  margin: 0;
-}
-#bcb-keys dt { white-space: nowrap; }
-#bcb-keys dd { margin: 0; }
-#bcb-keys kbd {
-  display: inline-block;
-  min-width: 16px;
-  padding: 1px 6px;
-  border: 1px solid #c8c6c4;
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: #faf9f8;
-  font: 600 12px/18px Consolas, "Cascadia Mono", monospace;
-  text-align: center;
-  color: #201f1e;
-}
-#bcb-keys .bcb-keys__plus,
-#bcb-keys .bcb-keys__sep { color: #8a8886; margin: 0 2px; }
+/* Folded: only the strip with BC Buddy's icon is left, and the page takes the
+   width the panel gave up. */
+html[data-bcb-keys-open][data-bcb-keys-collapsed] { --bcb-keys-w: 44px; }
+#bcb-keys.bcb-keys--collapsed { padding: 10px 0 0; overflow: hidden; }
+#bcb-keys.bcb-keys--collapsed > :not(.bcb-keys__strip) { display: none !important; }
+#bcb-keys .bcb-keys__strip { display: none; margin: 0 auto; }
+#bcb-keys.bcb-keys--collapsed .bcb-keys__strip { display: flex; }
+/* The (?) that shows a section's note on hover or keyboard focus. */
 #bcb-keys .bcb-keys__info {
   position: relative;
   display: inline-block;
@@ -432,8 +413,7 @@ html[data-bcb-newtab] .spa-view[data-bcb-origin] ~ .spa-view {
   vertical-align: 1px;
   cursor: help;
 }
-#bcb-keys .bcb-keys__info:focus-visible { outline: 2px solid #00718c; outline-offset: 1px; }
-/* The note itself, shown under the (?) while it is hovered or focused. */
+#bcb-keys .bcb-keys__info:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
 #bcb-keys .bcb-keys__info:hover::after,
 #bcb-keys .bcb-keys__info:focus::after {
   content: attr(data-tip);
@@ -452,9 +432,9 @@ html[data-bcb-newtab] .spa-view[data-bcb-origin] ~ .spa-view {
   text-transform: none;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
 }
-#bcb-keys .bcb-keys__foot { margin-top: 16px; color: #605e5c; font-size: 13px; }
+#bcb-keys .bcb-keys__foot { margin: 0 12px; padding-top: 12px; color: var(--muted); font-size: 12px; }
 #bcb-keys .bcb-keys__foot p { margin: 4px 0 0; }
-#bcb-keys a { color: #00718c; text-decoration: underline; cursor: pointer; }
+#bcb-keys .bcb-keys__foot a { color: var(--link); text-decoration: underline; cursor: pointer; }
 
 /* Report a problem in BC's error dialog (errorreport.js): first in the Share
    details row, floated to the right so BC's own button keeps its place. */

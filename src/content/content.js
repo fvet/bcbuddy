@@ -1171,7 +1171,7 @@
     dropShortcuts();
     if (!want) return;
     state.shortcuts = BCBuddy.Shortcuts.attach(document, {
-      t: BCBuddy.t, icon: true, iconLabel: 'bpTitle', onIcon: openSidePanel
+      t: BCBuddy.t, icon: true, iconLabel: 'bpTitle', onIcon: openSidePanel, onSettings: openSettings
     });
     state.panelPorts.forEach(feedPanel);
   }
@@ -1187,9 +1187,20 @@
   }
 
   /**
+   * The gear in the panel on the page opens BC Buddy's settings, as the side
+   * panel's gear does. The service worker opens the page; shortcuts.js checks
+   * the click was real.
+   */
+  function openSettings() {
+    try {
+      chrome.runtime.sendMessage({ type: 'bcb:open-options' }).catch(function () { /* no worker */ });
+    } catch (e) { /* extension reloaded */ }
+  }
+
+  /**
    * The icon opens the browser's side panel on its start view, or closes it
    * when it is open; the service worker does that, as only it may. Where it
-   * cannot, such as a browser without side panels, the floating shortcuts
+   * cannot, such as an installed web app, the docked shortcuts
    * panel opens instead, if the shortcuts are on.
    */
   function openSidePanel() {

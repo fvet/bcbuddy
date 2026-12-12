@@ -290,16 +290,7 @@
 
   function keys(value) {
     var dt = el('dt');
-    BCBuddy.Shortcuts.keyParts(value).forEach(function (alt, a) {
-      if (a) dt.appendChild(el('span', 'glue', '/'));
-      alt.forEach(function (combo, c) {
-        if (c) dt.appendChild(el('span', 'glue', ','));
-        combo.forEach(function (key, k) {
-          if (k) dt.appendChild(el('span', 'glue', '+'));
-          dt.appendChild(el('kbd', '', key));
-        });
-      });
-    });
+    BCBuddy.Shortcuts.keyLines(value, el).forEach(function (line) { dt.appendChild(line); });
     return dt;
   }
 

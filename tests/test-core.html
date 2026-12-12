@@ -573,10 +573,14 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
     help.style.setProperty('--panel-width', '340px');
     document.body.appendChild(help);
     function k(name) { return host.querySelector('[data-k="' + name + '"]'); }
+    var keysPanel = document.createElement('div');
+    keysPanel.id = 'bcb-keys';
+    document.body.appendChild(keysPanel);
     check('resize panes: which elements are panes, and of which kind',
       [P.kindOf(k('ins')), P.kindOf(k('pers')), P.kindOf(k('closed')), P.kindOf(k('nested')), P.kindOf(help),
-        P.kindOf(document.body), P.kindOf(null)],
-      ['inspect', 'design', '', '', 'side', '', '']);
+        P.kindOf(keysPanel), P.kindOf(document.body), P.kindOf(null)],
+      ['inspect', 'design', '', '', 'side', 'keys', '', '']);
+    keysPanel.remove();
 
     var saved = [];
     var handle = P.attach(document, {
@@ -887,7 +891,7 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
     var actions = document.createElement('div');
     actions.innerHTML = '<button title="Finalize the document. (F9)">Post</button>';
     document.body.appendChild(actions);
-    var handle = S.attach(document, { t: function (k) { return '[' + k + ']'; }, icon: true });
+    var handle = S.attach(document, { t: function (k) { return '[' + k + ']'; }, icon: true, onSettings: function () { window.gearClicks = (window.gearClicks || 0) + 1; } });
     var icon = document.getElementById(S.ICON_ID);
     check('shortcuts icon: before the Settings gear', !!icon && icon.nextElementSibling.id, 'O365_MainLink_Settings_container');
     var button = icon && icon.querySelector('button');
@@ -910,12 +914,15 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
     var panel = document.getElementById(S.PANEL_ID);
     check('shortcuts panel: open as a dialog', [handle.isOpen(), panel && panel.getAttribute('role')], [true, 'dialog']);
     check('shortcuts panel: page actions on top',
-      panel.querySelector('h3').firstChild.textContent + ' ' + panel.querySelector('dd').textContent, '[scPage] Post');
-    var info = panel.querySelector('h3 > .bcb-keys__info');
+      panel.querySelector('main h2').firstChild.textContent + ' ' + panel.querySelector('dd').textContent, '[scPage] Post');
+    var info = panel.querySelector('h2 > .bcb-keys__info');
     check('shortcuts panel: a (?) by the page heading holds the note, also for keyboard and screen reader',
       [!!info, info && info.getAttribute('data-tip'), info && info.getAttribute('aria-label'), info && info.tabIndex,
         panel.querySelectorAll('.bcb-keys__info').length],
       [true, '[scNotListed]', '[scNotListed]', 0, 1]);
+    check('shortcuts panel: a gear in the header, for the settings',
+      [!!panel.querySelector('.bcb-keys__head .bcb-keys__gear'), panel.querySelector('.bcb-keys__gear').getAttribute('aria-label')],
+      [true, '[gearMenuSettings]']);
     check('shortcuts panel: the footer only links to Microsoft',
       panel.querySelector('.bcb-keys__foot').textContent.indexOf('[scNotListed]'), -1);
     check('shortcuts panel: keys drawn as keys', panel.querySelector('dt kbd').textContent, 'F9');
@@ -934,30 +941,23 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
     handle.toggle();
     check('shortcuts panel: the icon closes it again', handle.isOpen(), false);
 
-    // Dragged by its header: follows the pointer, stays in the window, and
-    // opens where it was dropped. A press on × moves nothing.
+    // Docked: under the top bar at the right edge, and a drag on its header
+    // moves nothing.
     handle.toggle();
     panel = document.getElementById(S.PANEL_ID);
     var head = panel.querySelector('.bcb-keys__head');
     function pointer(target, type, x, y) {
       target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientX: x, clientY: y }));
     }
+    check('shortcuts panel: docked, no left set', panel.style.left, '');
     var box = panel.getBoundingClientRect();
-    pointer(panel.querySelector('.bcb-keys__close'), 'pointerdown', box.left + 2, box.top + 2);
-    pointer(head, 'pointermove', 300, 300);
-    check('shortcuts panel: a press on × drags nothing', panel.getBoundingClientRect().left, box.left);
-    pointer(head, 'pointerup', 300, 300);
     pointer(head.querySelector('h2'), 'pointerdown', box.left + 10, box.top + 10);
-    pointer(head, 'pointermove', -500, -500);
-    check('shortcuts panel: kept inside the window', [panel.style.left, panel.style.top], ['0px', '0px']);
     pointer(head, 'pointermove', 60, 110);
     pointer(head, 'pointerup', 60, 110);
-    check('shortcuts panel: follows the pointer', [panel.style.left, panel.style.top], ['50px', '100px']);
+    check('shortcuts panel: a drag on the header moves nothing', panel.getBoundingClientRect().left, box.left);
+    check('shortcuts panel: the page makes room while open', document.documentElement.hasAttribute('data-bcb-keys-open'), true);
     handle.toggle();
-    handle.toggle();
-    panel = document.getElementById(S.PANEL_ID);
-    check('shortcuts panel: opens where it was dropped', [panel.style.left, panel.style.top], ['50px', '100px']);
-    handle.toggle();
+    check('shortcuts panel: the page takes its width back', document.documentElement.hasAttribute('data-bcb-keys-open'), false);
 
     handle.detach();
     check('shortcuts icon: gone after detach', document.getElementById(S.ICON_ID), null);
@@ -2725,12 +2725,12 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
       return v;
     }
     function titles() {
-      return [].map.call(document.querySelectorAll('#' + S.PANEL_ID + ' h3'), function (h) {
+      return [].map.call(document.querySelectorAll('#' + S.PANEL_ID + ' main h2'), function (h) {
         return h.firstChild.textContent;
       });
     }
     function names() {
-      return [].map.call(document.querySelectorAll('#' + S.PANEL_ID + ' dl:first-of-type dd'), function (d) {
+      return [].map.call(document.querySelectorAll('#' + S.PANEL_ID + ' main > section:first-of-type dl dd'), function (d) {
         return d.textContent;
       });
     }

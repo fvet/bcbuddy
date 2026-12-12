@@ -637,8 +637,16 @@
     "description": "Title of the keyboard shortcuts view of the side panel, and of its entry on the start view."
   },
   "scTitle": {
-    "message": "Keyboard shortcuts Buddy",
-    "description": "Heading of the keyboard shortcuts panel. Buddy stays in English in every language."
+    "message": "Keyboard shortcuts",
+    "description": "Heading of the keyboard shortcuts panel."
+  },
+  "scCollapse": {
+    "message": "Collapse",
+    "description": "Tooltip of the button that folds the keyboard shortcuts panel to a strip."
+  },
+  "scExpand": {
+    "message": "Expand",
+    "description": "Tooltip of the BC Buddy strip that opens the folded keyboard shortcuts panel."
   },
   "scClose": {
     "message": "Close",
