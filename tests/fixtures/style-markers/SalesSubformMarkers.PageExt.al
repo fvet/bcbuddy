@@ -26,6 +26,58 @@
 //   ~fg=#A4262C;bg=#FFF4CE;st=B~  red bold text on light amber
 //   ~pre=⚠;suf=🔥~                warning before, fire after
 //
+// Full overview (illustrative; not all of these are applied on this page).
+//
+// Colours:
+//   ~fg=red~                      a CSS colour name
+//   ~fg=rebeccapurple~            any CSS colour name from the fixed list
+//   ~fg=#107C10~                  #RRGGBB (hex, upper or lower case)
+//   ~bg=yellow~                   a background from a name
+//   ~bg=#FFF4CE~                  a background from hex
+//   ~fg=#0078D4;bg=#DEECF9~       text and background together
+//
+// Flags (any combination, in any order):
+//   ~st=B~                        bold
+//   ~st=I~                        italic
+//   ~st=U~                        underline
+//   ~st=S~                        strikethrough
+//   ~st=BIU~                      bold, italic and underline
+//   ~st=BS~                       bold and strikethrough
+//
+// Symbols (one emoji each; BC Buddy places them):
+//   ~pre=⚠~                       before the value
+//   ~suf=🔥~                      after the value
+//   ~pre=🔒;suf=✔~                both
+//   ~pre=📦~                      shipped
+//
+// Tooltips (T1 is the only code; the text is fixed in BC Buddy):
+//   ~tip=T1~
+//   ~fg=#A4262C;tip=T1~
+//
+// Row markers (on a $RowStyle companion; the whole row takes them):
+//   ~bg=#FFF4CE~                  a row in amber
+//   ~fg=#0078D4;st=S~             a row in blue, struck through
+//   ~pre=✔;tip=T1~                a row with a check mark and tooltip
+//
+// Combinations (a realistic ERP case):
+//   ~fg=#A4262C;bg=#FDE7E9;st=B;pre=⚠;suf=🔥~   overdue, urgent
+//   ~fg=#107C10;bg=#DFF6DD;pre=✔~               approved
+//   ~fg=#8A5A00;bg=#FFF4CE;pre=⏳~              pending
+//   ~pre=🔒~                                    locked period
+//   ~st=S;fg=#605E5C~                           cancelled
+//
+// Not accepted (no styling for the cell; the text stays visible):
+//   ~fg=notacolour~               unknown name
+//   ~fg=#GG0000~                  bad hex
+//   ~fg=url(x)~                   CSS functions are not allowed
+//   ~st=bold~                     flags are letters, not words
+//   ~pre=hello~                   a symbol is one emoji
+//   ~pre=<b>~                     no markup
+//   ~pre=⚠🔥✔~                    more than one symbol
+//   ~color=red~                   unknown key
+//   ~tip=free text~               tooltips are codes only
+//   ~fg=red~x                     text after the closing tilde
+//
 // Rules BC Buddy applies (the app does not need to do anything for them):
 //   - A marker sets only the properties it names; the rest stays BC's own.
 //   - A selected row keeps BC's selection colour.
