@@ -106,28 +106,3 @@ pageextension 50120 "Style Markers Sample" extends "Sales Order Subform"
         exit('~st=B~');
     end;
 }
-
-// Tags (chips). The source column shows its value as chips when the companion
-// after it carries the bare word `tags`. A tag list is separated by , ; or |
-// (spaces around them are trimmed). Illustrative layout:
-//
-//   field(ItemTags; Rec."Description 2")           // the source value, e.g. "urgent; overdue"
-//   {
-//       ApplicationArea = All;
-//       Caption = 'Tags';
-//       Editable = false;
-//   }
-//   field(ItemTagsCellStyle; TagsMarker)            // the companion, right after its source
-//   {
-//       ApplicationArea = All;
-//       Caption = 'Tags$CellStyle', Locked = true;
-//       Editable = false;
-//   }
-//
-//   procedure TagsMarker(): Text
-//   begin
-//       exit('~tags~');                             // chips only; ~tags;bg=#DFF6DD~ adds a colour
-//   end;
-//
-// Result: "urgent; overdue" shows as two chips. The value is unchanged for
-// copy and export. Values other than the bare word (~tags=chip~) get no chips.

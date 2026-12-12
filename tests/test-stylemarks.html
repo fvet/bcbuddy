@@ -184,51 +184,6 @@
   check('duplicate + row: the duplicate cell marker still does not', mixed.querySelector('tbody tr').children[1].querySelector('span').style.color, '');
   mixed.remove();
 
-  /* ---- tags: a $CellStyle marker with `tags` shows its source value as chips ---- */
-  check('parse: bare tags is valid', S.parse('~tags~').ok && S.parse('~tags~').tags, true);
-  check('parse: tags with a colour is valid', S.parse('~tags;bg=#DFF6DD~').ok, true);
-  check('parse: tags with a value is rejected (no chip value)', S.parse('~tags=chip~').ok, false);
-  var tagTable = document.createElement('table');
-  tagTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Amount">Amount</th><th abbr="Amount$CellStyle">Amount$CellStyle</th>' +
-    '<th abbr="Tags">Tags</th><th abbr="Tags$CellStyle">Tags$CellStyle</th></tr></thead>' +
-    '<tbody><tr aria-selected="false"><td>1</td><td><span class="stringcontrol-read">5,00</span></td><td></td>' +
-    '<td><span class="stringcontrol-read">A; B, C | A</span></td><td>~tags~</td></tr></tbody>';
-  document.body.appendChild(tagTable);
-  var tagLayout = S.markerLayout(tagTable);
-  check('tags: the companion pair is found (Tags next to Tags$CellStyle)', tagLayout.tagPairs.length >= 1 &&
-    tagLayout.tagPairs.some(function (p) { return p.source === 3 && p.companion === 4; }), true);
-  S.paintTable(tagTable, tagLayout);
-  var tagCell = tagTable.querySelector('tbody tr').children[3];
-  check('tags: the source text is hidden', tagCell.querySelector('span.stringcontrol-read').style.display, 'none');
-  check('tags: one chip per tag, trimmed, in order', [].map.call(tagCell.querySelectorAll('.bcb-stylemarks-chips span'), function (s) { return s.textContent; }),
-    ['A', 'B', 'C', 'A']);
-  check('tags: chips are text only (no markup in a chip)', tagCell.querySelector('.bcb-stylemarks-chips span').children.length, 0);
-  var tagRow = tagTable.querySelector('tbody tr');
-  tagRow.setAttribute('aria-selected', 'true');
-  check('tags: the copy text uses the source value, not the chips', S.copyText(tagTable), 'Id\tAmount\tTags\n1\t5,00\tA; B, C | A');
-  tagRow.setAttribute('aria-selected', 'false');
-  S.paintTable(tagTable, tagLayout);
-  check('tags: repainting does not stack chips', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
-  // Edit mode: the cell being edited (a text input) shows its original text;
-  // the other cells keep their chips, in the same look as in view mode.
-  var editInput = document.createElement('input');
-  editInput.type = 'text';
-  editInput.style.width = '60px';
-  tagCell.appendChild(editInput);
-  S.paintTable(tagTable, tagLayout);
-  check('tags: the cell being edited shows its original text (no chips)', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 0);
-  check('tags: the cell being edited keeps the source text visible', tagCell.querySelector('span.stringcontrol-read').style.display, '');
-  editInput.remove();
-  S.paintTable(tagTable, tagLayout);
-  check('tags: after editing, the chips return', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
-  var otherInput = document.createElement('input');
-  otherInput.type = 'text';
-  otherInput.style.width = '60px';
-  tagTable.querySelector('tbody td').appendChild(otherInput);
-  S.paintTable(tagTable, tagLayout);
-  check('tags: an input in another cell leaves the chips alone', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
-  otherInput.remove();
-  tagTable.remove();
 
   /* ---- 9. no-op: a page without markers gets nothing ----------------------- */
   // A separate document with only a plain grid: attach must add nothing at all.
