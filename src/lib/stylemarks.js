@@ -218,7 +218,9 @@
     span.style.display = 'none';
     var box = doc.createElement('span');
     box.className = 'bcb-stylemarks-chips';
-    box.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:nowrap;overflow:hidden;max-width:100%;vertical-align:middle';
+    // Centred on the row line: the box fills the cell and centres its chips
+    // (no style on the cell itself, which BC reuses).
+    box.style.cssText = 'display:flex;align-items:center;gap:4px;height:100%;max-width:100%;overflow:hidden;line-height:16px';
     tags.forEach(function (tag) {
       var chip = doc.createElement('span');
       chip.textContent = tag;
