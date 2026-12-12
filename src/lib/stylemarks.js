@@ -82,11 +82,13 @@
    */
   function parse(text) {
     var t = String(text == null ? '' : text).trim();
-    var out = { ok: true, fg: null, bg: null, st: '', pre: null, suf: null };
+    var out = { ok: true, fg: null, bg: null, st: '', pre: null, suf: null, tags: false };
     if (t === '') return out;
     if (!WRAP.test(t)) return { ok: false };
     var parts = t.slice(1, -1).split(';');
     for (var i = 0; i < parts.length; i++) {
+      // A bare word: `tags` asks for the source value to be shown as chips.
+      if (parts[i] === 'tags') { out.tags = true; continue; }
       var eq = parts[i].indexOf('=');
       if (eq < 1) return { ok: false };
       var key = parts[i].slice(0, eq);
@@ -172,22 +174,70 @@
     var cell = labels.indexOf('Amount$CellStyle');
     var row = labels.indexOf('Row$RowStyle');
     if (amount < 0 || cell < 0) return null;
+    // Every unique $CellStyle companion sits right after its column: that
+    // column is the one a `tags` marker turns into chips.
+    var tagPairs = [];
+    labels.forEach(function (l, idx) {
+      if (/\$CellStyle$/.test(l) && count[l] === 1 && idx > 0) {
+        tagPairs.push({ companion: idx, source: idx - 1 });
+      }
+    });
     return {
       size: ths.length,
       amount: amount,
       cell: count['Amount$CellStyle'] === 1 ? cell : -1,
       row: count['Row$RowStyle'] === 1 ? row : -1,
+      tagPairs: tagPairs,
       markers: labels.map(function (l, idx) { return MARK_CAPTION.test(l) ? idx : -1; })
         .filter(function (idx) { return idx >= 0; })
     };
+  }
+
+  var CHIP_PALETTE = ['#DEECF9', '#DFF6DD', '#FFF4CE', '#FDE7E9', '#EDEBE9'];
+
+  /** A small hash, so a tag keeps its colour from one pass to the next. */
+  function hashOf(text) {
+    var h = 0;
+    for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  /**
+   * Shows the cell's value as chips: BC's own text is hidden, and the chips
+   * are added beside it (BC reuses its own element, so nothing is put inside
+   * it). Tags come from the value split on , ; | ; text only, no markup. An
+   * edit-mode cell (it holds an input) is left alone.
+   */
+  function chipCell(cell) {
+    var span = cell.querySelector('span.stringcontrol-read');
+    if (!span || cell.querySelector('input')) return;
+    var tags = span.textContent.split(/[,;|]/).map(function (t) { return t.trim(); })
+      .filter(function (t) { return t !== ''; }).slice(0, 8);
+    if (!tags.length) return;
+    var doc = cell.ownerDocument;
+    span.style.display = 'none';
+    var box = doc.createElement('span');
+    box.className = 'bcb-stylemarks-chips';
+    box.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:nowrap;overflow:hidden;max-width:100%;vertical-align:middle';
+    tags.forEach(function (tag) {
+      var chip = doc.createElement('span');
+      chip.textContent = tag;
+      chip.style.cssText = 'padding:0 6px;border-radius:10px;font-size:11px;line-height:18px;white-space:nowrap;color:#201F1E;background:' +
+        CHIP_PALETTE[hashOf(tag) % CHIP_PALETTE.length];
+      box.appendChild(chip);
+    });
+    cell.appendChild(box);
   }
 
   function clearRow(row) {
     for (var c = 0; c < row.children.length; c++) {
       var cell = row.children[c];
       cell.style.removeProperty('background-color');
+      var chips = cell.querySelectorAll('.bcb-stylemarks-chips');
+      for (var k = 0; k < chips.length; k++) chips[k].remove();
       var spans = cell.querySelectorAll('span.stringcontrol-read');
       for (var s = 0; s < spans.length; s++) {
+        spans[s].style.removeProperty('display');
         spans[s].style.removeProperty('color');
         spans[s].style.removeProperty('font-weight');
         spans[s].style.removeProperty('font-style');
@@ -210,10 +260,17 @@
     for (i = 0; i < rows.length; i++) {
       var row = rows[i];
       if (row.children.length < layout.size) continue;
+      var tagSources = [];
+      for (var p = 0; p < layout.tagPairs.length; p++) {
+        var pair = layout.tagPairs[p];
+        var tagMarker = parse(row.children[pair.companion].textContent);
+        if (tagMarker.ok && tagMarker.tags) tagSources.push(pair.source);
+      }
       todo.push({
         row: row,
         cell: layout.cell >= 0 ? parse(row.children[layout.cell].textContent) : { ok: false },
-        rowStyle: layout.row >= 0 ? parse(row.children[layout.row].textContent) : { ok: false }
+        rowStyle: layout.row >= 0 ? parse(row.children[layout.row].textContent) : { ok: false },
+        tagSources: tagSources
       });
     }
     for (i = 0; i < todo.length; i++) clearRow(todo[i].row);
@@ -257,6 +314,11 @@
           if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
         }
         if (cell.bg && !selected) amount.style.setProperty('background-color', cell.bg, 'important');
+        did = true;
+      }
+      // Tags: the source cell shows chips (for selected rows too; text, not background).
+      for (c = 0; c < item.tagSources.length; c++) {
+        chipCell(item.row.children[item.tagSources[c]]);
         did = true;
       }
       if (did && !selected) painted++;
@@ -477,7 +539,11 @@
     var out = [pick(headers)];
     rows.forEach(function (r) {
       var cells = [];
-      for (var c = 0; c < r.children.length; c++) cells.push(r.children[c].textContent);
+      for (var c = 0; c < r.children.length; c++) {
+        // BC's own text, not the chips (which repeat it as separate words).
+        var sp = r.children[c].querySelector('span.stringcontrol-read');
+        cells.push(sp ? sp.textContent : r.children[c].textContent);
+      }
       out.push(pick(cells));
     });
     return out.join('\n');
