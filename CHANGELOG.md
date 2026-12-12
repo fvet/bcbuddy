@@ -11,13 +11,15 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+<!-- --8<-- [start:released] -->
+
+## 1.1.5 — 2026-12-12
+
 - Fixed: the BC Buddy icon and the keyboard shortcut now open the shortcuts panel on the page when Business Central runs as an installed app, where the browser's side panel is not available.
 - The shortcuts panel docks at the right edge beside BC's page, which makes room for it, and can be resized by dragging its left edge, like Help and Copilot.
 - The keyboard shortcuts panel on the page now has the same look as the one in the browser's side panel: its cards, colours and dark mode.
 - The keyboard shortcuts panel on the page has a gear that opens BC Buddy's settings, as the browser's side panel does.
 - The keyboard shortcuts panel on the page folds to a narrow strip with the BC Buddy icon, and opens again from there. The page takes the full width while it is folded.
-
-<!-- --8<-- [start:released] -->
 
 ## 1.1.4 — 2026-12-12
 
