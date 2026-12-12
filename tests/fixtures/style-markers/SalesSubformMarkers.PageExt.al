@@ -33,7 +33,7 @@
 //   ~fg=#107C10~                  #RRGGBB (hex, upper or lower case)
 //   ~bg=yellow~                   a background from a name
 //   ~bg=#FFF4CE~                  a background from hex
-//   ~fg=#0078D4;bg=#DEECF9~       text and background together
+//   ~fg=#005A9E;bg=#DEECF9~       text and background together
 //
 // Flags (any combination, in any order):
 //   ~st=B~                        bold
@@ -52,7 +52,7 @@
 //
 // Row markers (on a $RowStyle companion; the whole row takes them):
 //   ~bg=#FFF4CE~                  a row in amber
-//   ~fg=#0078D4;st=S~             a row in blue, struck through
+//   ~fg=#005A9E;st=S~             a row in blue, struck through
 //   ~pre=✔~ a row with a check mark
 //
 // Combinations (a realistic ERP case):

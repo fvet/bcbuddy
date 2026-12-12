@@ -153,11 +153,11 @@
   check('select: a selected row keeps its flags (bold)', span(rowSelected).style.fontWeight, 'bold');
   var selRowStrike = document.createElement('tr');
   selRowStrike.setAttribute('aria-selected', 'true');
-  selRowStrike.innerHTML = '<td>10</td><td><span class="stringcontrol-read">5,00</span></td><td>~st=S~</td><td>x</td><td>~fg=#0078D4;st=S~</td>';
+  selRowStrike.innerHTML = '<td>10</td><td><span class="stringcontrol-read">5,00</span></td><td>~st=S~</td><td>x</td><td>~fg=#005A9E;st=S~</td>';
   gridMarkers.querySelector('tbody').appendChild(selRowStrike);
   S.paintTable(gridMarkers, S.markerLayout(gridMarkers));
   check('select: a selected row keeps its row strikethrough', selRowStrike.children[1].querySelector('span').style.textDecoration, 'line-through');
-  check('select: a selected row keeps its row text colour', selRowStrike.children[1].querySelector('span').style.color, 'rgb(0, 120, 212)');
+  check('select: a selected row keeps its row text colour', selRowStrike.children[1].querySelector('span').style.color, 'rgb(0, 90, 158)');
   selRowStrike.remove();
   check('select: a selected row gets no row background', rowRowBgSelected.children[0].style.backgroundColor, '');
   check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
