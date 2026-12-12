@@ -215,7 +215,21 @@
   check('any column: the Value cell takes its colour', anyCell.querySelector('span').style.color, 'rgb(164, 38, 44)');
   check('any column: the Value cell takes its background', getComputedStyle(anyCell).backgroundColor, 'rgb(253, 231, 233)');
   check('any column: the Value cell takes its prefix', anyCell.querySelector('span').getAttribute('data-bcb-pre'), '⚠');
+  check('hover: the marker rule is left off a hovered cell', (document.getElementById('bcb-stylemarks-bg') || {}).textContent.indexOf(':not(:hover)') >= 0, true);
   anyTable.remove();
+
+  /* ---- a BC cell with its own transparent rule (the action-menu cell) keeps the marker ---- */
+  var ownStyle = document.createElement('style');
+  ownStyle.textContent = '.bcb-test-own-clear { background-color: transparent !important; }';
+  document.head.appendChild(ownStyle);
+  var clearTable = document.createElement('table');
+  clearTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Value">Value</th><th abbr="Value$CellStyle">Value$CellStyle</th></tr></thead>' +
+    '<tbody><tr aria-selected="false"><td>1</td><td class="bcb-test-own-clear">10,00</td><td>~bg=#DFF6DD~</td></tr></tbody>';
+  document.body.appendChild(clearTable);
+  S.paintTable(clearTable, S.markerLayout(clearTable));
+  check('own rule: a cell BC makes transparent still takes the marker background', getComputedStyle(clearTable.querySelector('tbody tr').children[1]).backgroundColor, 'rgb(223, 246, 221)');
+  clearTable.remove();
+  ownStyle.remove();
   check('select: a selected row gets no row background', getComputedStyle(rowRowBgSelected.children[0]).backgroundColor, 'rgba(0, 0, 0, 0)');
   check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
 
