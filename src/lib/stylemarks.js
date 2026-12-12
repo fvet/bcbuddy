@@ -193,13 +193,16 @@
     };
   }
 
-  var CHIP_PALETTE = ['#DEECF9', '#DFF6DD', '#FFF4CE', '#FDE7E9', '#EDEBE9'];
-
-  /** A small hash, so a tag keeps its colour from one pass to the next. */
-  function hashOf(text) {
-    var h = 0;
-    for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
-    return h;
+  /**
+   * BC's edit mode shows a visible text input for the active cell; in view
+   * mode the only inputs are the hidden selection checkboxes.
+   */
+  function inEditMode(table) {
+    var inputs = table.querySelectorAll('tbody input');
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].type !== 'checkbox' && inputs[i].getBoundingClientRect().width > 0) return true;
+    }
+    return false;
   }
 
   /**
@@ -224,8 +227,8 @@
     tags.forEach(function (tag) {
       var chip = doc.createElement('span');
       chip.textContent = tag;
-      chip.style.cssText = 'padding:0 6px;border-radius:10px;font-size:11px;line-height:18px;white-space:nowrap;color:#201F1E;background:' +
-        CHIP_PALETTE[hashOf(tag) % CHIP_PALETTE.length];
+      // Neutral chips: no colour per tag.
+      chip.style.cssText = 'padding:0 6px;border-radius:10px;font-size:11px;line-height:16px;white-space:nowrap;color:#201F1E;background:#EDEBE9';
       box.appendChild(chip);
     });
     cell.appendChild(box);
@@ -257,13 +260,15 @@
   function paintTable(table, layout) {
     var doc = table.ownerDocument;
     var rows = table.querySelectorAll('tbody tr');
+    var editing = inEditMode(table);
     var todo = [];
     var i;
     for (i = 0; i < rows.length; i++) {
       var row = rows[i];
       if (row.children.length < layout.size) continue;
       var tagSources = [];
-      for (var p = 0; p < layout.tagPairs.length; p++) {
+      // In edit mode the original text stays, so the value can be changed.
+      for (var p = 0; p < layout.tagPairs.length && !editing; p++) {
         var pair = layout.tagPairs[p];
         var tagMarker = parse(row.children[pair.companion].textContent);
         if (tagMarker.ok && tagMarker.tags) tagSources.push(pair.source);

@@ -209,6 +209,17 @@
   tagRow.setAttribute('aria-selected', 'false');
   S.paintTable(tagTable, tagLayout);
   check('tags: repainting does not stack chips', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
+  // Edit mode: a visible text input in the table means no chips; the original text stays.
+  var editInput = document.createElement('input');
+  editInput.type = 'text';
+  editInput.style.width = '60px';
+  tagTable.querySelector('tbody td').appendChild(editInput);
+  S.paintTable(tagTable, tagLayout);
+  check('tags: edit mode shows the original text (no chips)', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 0);
+  check('tags: edit mode keeps the source text visible', tagCell.querySelector('span.stringcontrol-read').style.display, '');
+  editInput.remove();
+  S.paintTable(tagTable, tagLayout);
+  check('tags: view mode again shows the chips', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
   tagTable.remove();
 
   /* ---- 9. no-op: a page without markers gets nothing ----------------------- */
