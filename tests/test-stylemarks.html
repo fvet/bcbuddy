@@ -73,8 +73,7 @@
   check('parse: flags BIUS', S.parse('~st=BIUS~').st, 'BIUS');
   check('parse: prefix emoji', S.parse('~pre=⚠~').pre, '⚠');
   check('parse: suffix emoji', S.parse('~suf=🔥~').suf, '🔥');
-  check('parse: tooltip code T1', S.parse('~tip=T1~').tip, 'Test tooltip 1');
-  check('parse: combined marker', S.parse('~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥;tip=T1~').ok, true);
+  check('parse: combined marker', S.parse('~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥~').ok, true);
   check('parse: rejects an unknown colour name', S.parse('~fg=notacolour~').ok, false);
   check('parse: rejects a bad hex value', S.parse('~fg=#GG0000~').ok, false);
   check('parse: rejects a CSS function', S.parse('~fg=url(x)~').ok, false);
@@ -83,7 +82,6 @@
   check('parse: rejects markup as a prefix', S.parse('~pre=<b>~').ok, false);
   check('parse: rejects two emoji as a prefix', S.parse('~pre=⚠🔥✔~').ok, false);
   check('parse: rejects an unknown key', S.parse('~color=red~').ok, false);
-  check('parse: rejects an unknown tooltip code', S.parse('~tip=hello~').ok, false);
   check('parse: rejects trailing text', S.parse('~fg=red~x').ok, false);
   check('parse: rejects a missing closing tilde', S.parse('~fg=red').ok, false);
 

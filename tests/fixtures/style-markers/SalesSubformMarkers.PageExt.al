@@ -18,7 +18,6 @@
 //   st=<flags>                 any of B (bold), I (italic), U (underline),
 //                              S (strikethrough)
 //   pre=<emoji>, suf=<emoji>   one emoji, at most 4 characters
-//   tip=T1                     a fixed tooltip text chosen by BC Buddy
 //
 // Examples of markers this page sends:
 //   ~fg=#A4262C~                  dark red text
@@ -50,14 +49,11 @@
 //   ~pre=🔒;suf=✔~                both
 //   ~pre=📦~                      shipped
 //
-// Tooltips (T1 is the only code; the text is fixed in BC Buddy):
-//   ~tip=T1~
-//   ~fg=#A4262C;tip=T1~
 //
 // Row markers (on a $RowStyle companion; the whole row takes them):
 //   ~bg=#FFF4CE~                  a row in amber
 //   ~fg=#0078D4;st=S~             a row in blue, struck through
-//   ~pre=✔;tip=T1~                a row with a check mark and tooltip
+//   ~pre=✔~ a row with a check mark
 //
 // Combinations (a realistic ERP case):
 //   ~fg=#A4262C;bg=#FDE7E9;st=B;pre=⚠;suf=🔥~   overdue, urgent
@@ -75,7 +71,6 @@
 //   ~pre=<b>~                     no markup
 //   ~pre=⚠🔥✔~                    more than one symbol
 //   ~color=red~                   unknown key
-//   ~tip=free text~               tooltips are codes only
 //   ~fg=red~x                     text after the closing tilde
 //
 // Rules BC Buddy applies (the app does not need to do anything for them):

@@ -12,7 +12,6 @@
 //   fg, bg   a colour: #RRGGBB, or a CSS colour name from CSS_NAMES
 //   st       any of B (bold), I (italic), U (underline), S (strikethrough)
 //   pre, suf one emoji (a single pictographic symbol, at most 4 characters)
-//   tip      T1 only: a fixed tooltip chosen here, never free text
 // A marker is only styling. Nothing from it becomes HTML or CSS text: colours
 // go through setProperty, emoji through a data attribute read by ::before and
 // ::after, which takes text only.
@@ -57,7 +56,6 @@
   CSS_NAMES.forEach(function (n) { NAME_SET[n] = true; });
 
   var FLAGS = { B: 'bold', I: 'italic', U: 'underline', S: 'line-through' };
-  var TIPS = { T1: 'Test tooltip 1' };
   var HEX = /^#[0-9A-Fa-f]{6}$/;
   var EMOJI = /^\p{Extended_Pictographic}️?$/u;
   var WRAP = /^~[^~]*~$/;
@@ -84,7 +82,7 @@
    */
   function parse(text) {
     var t = String(text == null ? '' : text).trim();
-    var out = { ok: true, fg: null, bg: null, st: '', pre: null, suf: null, tip: null };
+    var out = { ok: true, fg: null, bg: null, st: '', pre: null, suf: null };
     if (t === '') return out;
     if (!WRAP.test(t)) return { ok: false };
     var parts = t.slice(1, -1).split(';');
@@ -104,8 +102,6 @@
         var e = emoji(value);
         if (!e) return { ok: false };
         out[key] = e;
-      } else if (key === 'tip' && TIPS[value]) {
-        out.tip = TIPS[value];
       } else {
         return { ok: false };
       }
