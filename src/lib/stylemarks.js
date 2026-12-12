@@ -284,13 +284,18 @@
     return [255, 255, 255];
   }
 
-  /** Text below 4.5:1 on its own background flips to black or white. */
+  /**
+   * Only a selected row is checked: its background is BC's selection colour,
+   * which the author cannot know, so text that fails 4.5:1 on it flips to
+   * black or white. The background is read from the page (backdropOf), not
+   * set here. An unselected row keeps the colours the author sent.
+   */
   function contrastPass(table, todo) {
     var doc = table.ownerDocument;
     var win = doc.defaultView || window;
     for (var i = 0; i < todo.length; i++) {
       var row = todo[i].row;
-      if (isSelected(row)) continue;
+      if (!isSelected(row)) continue;
       for (var c = 0; c < row.children.length; c++) {
         var cell = row.children[c];
         var spans = cell.querySelectorAll('span.stringcontrol-read');

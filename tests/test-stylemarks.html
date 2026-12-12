@@ -159,6 +159,20 @@
   check('select: a selected row keeps its row strikethrough', selRowStrike.children[1].querySelector('span').style.textDecoration, 'line-through');
   check('select: a selected row keeps its row text colour', selRowStrike.children[1].querySelector('span').style.color, 'rgb(0, 90, 158)');
   selRowStrike.remove();
+  // Contrast: only a selected row is checked (against its selection background).
+  var whiteSel = document.createElement('tr');
+  whiteSel.setAttribute('aria-selected', 'true');
+  whiteSel.innerHTML = '<td>11</td><td><span class="stringcontrol-read">5,00</span></td><td>~fg=#FFFFFF~</td><td>x</td><td></td>';
+  var whiteUnsel = document.createElement('tr');
+  whiteUnsel.setAttribute('aria-selected', 'false');
+  whiteUnsel.innerHTML = '<td>12</td><td><span class="stringcontrol-read">5,00</span></td><td>~fg=#FFFFFF~</td><td>x</td><td></td>';
+  gridMarkers.querySelector('tbody').appendChild(whiteSel);
+  gridMarkers.querySelector('tbody').appendChild(whiteUnsel);
+  S.paintTable(gridMarkers, S.markerLayout(gridMarkers));
+  check('contrast: an unselected row keeps the author colour, even when unreadable', whiteUnsel.children[1].querySelector('span').style.color, 'rgb(255, 255, 255)');
+  check('contrast: a selected row flips unreadable text to black', whiteSel.children[1].querySelector('span').style.color, 'rgb(0, 0, 0)');
+  whiteSel.remove();
+  whiteUnsel.remove();
   check('select: a selected row gets no row background', rowRowBgSelected.children[0].style.backgroundColor, '');
   check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
 
