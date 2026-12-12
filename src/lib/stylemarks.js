@@ -111,16 +111,22 @@
 
   /* --------------------------------------------------------- contrast */
 
+  /**
+   * A colour string as RGB. One canvas per document, and each distinct value
+   * is read once: the grid asks for the same few colours on every pass.
+   */
   function rgbOf(doc, value) {
-    var canvas = doc.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    var cache = doc.__bcbRgb || (doc.__bcbRgb = {});
+    if (cache[value]) return cache[value];
+    var ctx = doc.__bcbCtx || (doc.__bcbCtx = doc.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+    ctx.clearRect(0, 0, 1, 1);
     ctx.fillStyle = '#000';
     ctx.fillStyle = value;
     ctx.fillRect(0, 0, 1, 1);
     var px = ctx.getImageData(0, 0, 1, 1).data;
-    return [px[0], px[1], px[2]];
+    var rgb = [px[0], px[1], px[2]];
+    cache[value] = rgb;
+    return rgb;
   }
 
   function luminance(rgb) {
@@ -365,8 +371,9 @@
       };
       var observer = new win.MutationObserver(schedule);
       observer.observe(body, { childList: true });
+      // One pass per click, after BC has moved the selection (the rebuild
+      // observer covers the rest).
       body.addEventListener('click', function () {
-        schedule();
         win.setTimeout(refresh, 120);
       }, true);
       body.addEventListener('keyup', schedule, true);
