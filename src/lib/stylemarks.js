@@ -193,8 +193,9 @@
    * A marker background is a custom property read by one stylesheet rule. The
    * rule applies only while the cell is not hovered, so BC's own hover colour
    * (the teal) shows on a marked cell exactly as on an unmarked one. Nothing
-   * is copied from BC's theme, and the rule has no !important, so BC's
-   * selected-row and hover rules keep their order.
+   * is copied from BC's theme. The rule is !important because some BC cells
+   * (the action-menu cell) are transparent through their own rule; without it
+   * those cells lost their colour.
    */
   var BG_STYLE_ID = 'bcb-stylemarks-bg';
 
@@ -203,7 +204,7 @@
     if (doc.getElementById(BG_STYLE_ID)) return;
     var st = doc.createElement('style');
     st.id = BG_STYLE_ID;
-    st.textContent = 'td[data-bcb-bg]:not(:hover) { background-color: var(--bcb-bg); }';
+    st.textContent = 'td[data-bcb-bg]:not(:hover) { background-color: var(--bcb-bg) !important; }';
     doc.head.appendChild(st);
   }
 
