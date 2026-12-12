@@ -194,18 +194,6 @@
   }
 
   /**
-   * BC's edit mode shows a visible text input for the active cell; in view
-   * mode the only inputs are the hidden selection checkboxes.
-   */
-  function inEditMode(table) {
-    var inputs = table.querySelectorAll('tbody input');
-    for (var i = 0; i < inputs.length; i++) {
-      if (inputs[i].type !== 'checkbox' && inputs[i].getBoundingClientRect().width > 0) return true;
-    }
-    return false;
-  }
-
-  /**
    * Shows the cell's value as chips: BC's own text is hidden, and the chips
    * are added beside it (BC reuses its own element, so nothing is put inside
    * it). Tags come from the value split on , ; | ; text only, no markup. An
@@ -213,7 +201,8 @@
    */
   function chipCell(cell) {
     var span = cell.querySelector('span.stringcontrol-read');
-    if (!span || cell.querySelector('input')) return;
+    // A cell that is being edited (a text input) keeps its original text.
+    if (!span || cell.querySelector('input:not([type="checkbox"])')) return;
     var tags = span.textContent.split(/[,;|]/).map(function (t) { return t.trim(); })
       .filter(function (t) { return t !== ''; }).slice(0, 8);
     if (!tags.length) return;
@@ -228,7 +217,7 @@
       var chip = doc.createElement('span');
       chip.textContent = tag;
       // Neutral chips: no colour per tag.
-      chip.style.cssText = 'padding:0 6px;border-radius:10px;font-size:11px;line-height:16px;white-space:nowrap;color:#201F1E;background:#EDEBE9';
+      chip.style.cssText = 'padding:0 7px;border-radius:10px;font-size:12px;line-height:16px;white-space:nowrap;color:#201F1E;background:#EDEBE9';
       box.appendChild(chip);
     });
     cell.appendChild(box);
@@ -260,15 +249,13 @@
   function paintTable(table, layout) {
     var doc = table.ownerDocument;
     var rows = table.querySelectorAll('tbody tr');
-    var editing = inEditMode(table);
     var todo = [];
     var i;
     for (i = 0; i < rows.length; i++) {
       var row = rows[i];
       if (row.children.length < layout.size) continue;
       var tagSources = [];
-      // In edit mode the original text stays, so the value can be changed.
-      for (var p = 0; p < layout.tagPairs.length && !editing; p++) {
+      for (var p = 0; p < layout.tagPairs.length; p++) {
         var pair = layout.tagPairs[p];
         var tagMarker = parse(row.children[pair.companion].textContent);
         if (tagMarker.ok && tagMarker.tags) tagSources.push(pair.source);

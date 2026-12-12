@@ -209,17 +209,25 @@
   tagRow.setAttribute('aria-selected', 'false');
   S.paintTable(tagTable, tagLayout);
   check('tags: repainting does not stack chips', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
-  // Edit mode: a visible text input in the table means no chips; the original text stays.
+  // Edit mode: the cell being edited (a text input) shows its original text;
+  // the other cells keep their chips, in the same look as in view mode.
   var editInput = document.createElement('input');
   editInput.type = 'text';
   editInput.style.width = '60px';
-  tagTable.querySelector('tbody td').appendChild(editInput);
+  tagCell.appendChild(editInput);
   S.paintTable(tagTable, tagLayout);
-  check('tags: edit mode shows the original text (no chips)', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 0);
-  check('tags: edit mode keeps the source text visible', tagCell.querySelector('span.stringcontrol-read').style.display, '');
+  check('tags: the cell being edited shows its original text (no chips)', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 0);
+  check('tags: the cell being edited keeps the source text visible', tagCell.querySelector('span.stringcontrol-read').style.display, '');
   editInput.remove();
   S.paintTable(tagTable, tagLayout);
-  check('tags: view mode again shows the chips', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
+  check('tags: after editing, the chips return', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
+  var otherInput = document.createElement('input');
+  otherInput.type = 'text';
+  otherInput.style.width = '60px';
+  tagTable.querySelector('tbody td').appendChild(otherInput);
+  S.paintTable(tagTable, tagLayout);
+  check('tags: an input in another cell leaves the chips alone', tagCell.querySelectorAll('.bcb-stylemarks-chips').length, 1);
+  otherInput.remove();
   tagTable.remove();
 
   /* ---- 9. no-op: a page without markers gets nothing ----------------------- */
