@@ -220,28 +220,41 @@
     for (i = 0; i < todo.length; i++) {
       var item = todo[i];
       if (isSelected(item.row)) { stepped++; continue; }
-      if (!item.cell.ok || !item.rowStyle.ok) continue;
-      var amount = item.row.children[layout.amount];
-      var span = amount.querySelector('span.stringcontrol-read');
-      var cell = item.cell;
-      if (span) {
-        if (cell.fg) span.style.setProperty('color', cell.fg, 'important');
-        if (cell.st) {
-          span.style.setProperty('font-weight', cell.st.indexOf('B') >= 0 ? 'bold' : 'normal', 'important');
-          span.style.setProperty('font-style', cell.st.indexOf('I') >= 0 ? 'italic' : 'normal', 'important');
-          var deco = cell.st.indexOf('U') >= 0 ? 'underline' : (cell.st.indexOf('S') >= 0 ? 'line-through' : 'none');
-          span.style.setProperty('text-decoration', deco, 'important');
+      var did = false;
+      var c;
+      // The row style: background, text colour and strikethrough reach every cell.
+      if (item.rowStyle.ok && (item.rowStyle.bg || item.rowStyle.fg || item.rowStyle.st)) {
+        for (c = 0; c < item.row.children.length; c++) {
+          var rowCell = item.row.children[c];
+          if (item.rowStyle.bg) rowCell.style.setProperty('background-color', item.rowStyle.bg, 'important');
+          var rowSpans = rowCell.querySelectorAll('span.stringcontrol-read');
+          for (var rs = 0; rs < rowSpans.length; rs++) {
+            if (item.rowStyle.fg) rowSpans[rs].style.setProperty('color', item.rowStyle.fg, 'important');
+            if (item.rowStyle.st.indexOf('S') >= 0) rowSpans[rs].style.setProperty('text-decoration', 'line-through', 'important');
+          }
         }
-        if (cell.pre) span.setAttribute('data-bcb-pre', cell.pre);
-        if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
+        did = true;
       }
-      if (cell.bg) amount.style.setProperty('background-color', cell.bg, 'important');
-      if (item.rowStyle.bg) {
-        for (var c = 0; c < item.row.children.length; c++) {
-          item.row.children[c].style.setProperty('background-color', item.rowStyle.bg, 'important');
+      // The cell style: only the amount cell, and only when its caption is unique (fail closed).
+      if (item.cell.ok) {
+        var amount = item.row.children[layout.amount];
+        var span = amount.querySelector('span.stringcontrol-read');
+        var cell = item.cell;
+        if (span) {
+          if (cell.fg) span.style.setProperty('color', cell.fg, 'important');
+          if (cell.st) {
+            span.style.setProperty('font-weight', cell.st.indexOf('B') >= 0 ? 'bold' : 'normal', 'important');
+            span.style.setProperty('font-style', cell.st.indexOf('I') >= 0 ? 'italic' : 'normal', 'important');
+            var deco = cell.st.indexOf('U') >= 0 ? 'underline' : (cell.st.indexOf('S') >= 0 ? 'line-through' : 'none');
+            span.style.setProperty('text-decoration', deco, 'important');
+          }
+          if (cell.pre) span.setAttribute('data-bcb-pre', cell.pre);
+          if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
         }
+        if (cell.bg) amount.style.setProperty('background-color', cell.bg, 'important');
+        did = true;
       }
-      painted++;
+      if (did) painted++;
     }
     contrastPass(table, todo);
     return { painted: painted, stepped: stepped };

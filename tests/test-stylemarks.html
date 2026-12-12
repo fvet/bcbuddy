@@ -164,6 +164,18 @@
   var dupPaint = dupLayout ? S.paintTable(gridDup, dupLayout) : null;
   check('duplicate: nothing is painted from a duplicate caption', dupPaint ? dupPaint.painted : null, 0);
   check('duplicate: the duplicate row keeps its cell untouched', dupRow.children[1].style.backgroundColor, '');
+  // A duplicate cell caption blocks only the cell marker: a row marker still applies.
+  var mixed = document.createElement('table');
+  mixed.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Amount">Amount</th><th abbr="Amount$CellStyle">Amount$CellStyle</th>' +
+    '<th abbr="Amount$CellStyle">Amount$CellStyle</th><th abbr="Row$RowStyle">Row$RowStyle</th></tr></thead>' +
+    '<tbody><tr aria-selected="false"><td>1</td><td><span class="stringcontrol-read">5,00</span></td>' +
+    '<td>~fg=#A4262C~</td><td>~fg=#107C10~</td><td>~bg=#FFF4CE~</td></tr></tbody>';
+  document.body.appendChild(mixed);
+  var mixedLayout = S.markerLayout(mixed);
+  S.paintTable(mixed, mixedLayout);
+  check('duplicate + row: the row background still applies', mixed.querySelector('tbody tr').children[0].style.backgroundColor, 'rgb(255, 244, 206)');
+  check('duplicate + row: the duplicate cell marker still does not', mixed.querySelector('tbody tr').children[1].querySelector('span').style.color, '');
+  mixed.remove();
 
   /* ---- 9. no-op: a page without markers gets nothing ----------------------- */
   // A separate document with only a plain grid: attach must add nothing at all.
