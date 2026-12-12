@@ -13,6 +13,10 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 <!-- --8<-- [start:released] -->
 
+## 1.1.4 — 2026-12-12
+
+Maintenance release - nothing that changes what you see.
+
 ## 1.1.3 — 2026-11-18
 
 ### Fixed
