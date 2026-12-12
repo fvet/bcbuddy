@@ -380,7 +380,12 @@
       observer.observe(body, { childList: true });
       // One pass per click, after BC has moved the selection (the rebuild
       // observer covers the rest).
+      // The refresh runs in the frame right after the click, before the browser
+      // paints: BC's new selection never shows without the markers (no flash).
+      // The timer is a safety net for a selection BC sets a little later; a
+      // second pass that finds the same state changes nothing on screen.
       body.addEventListener('click', function () {
+        win.requestAnimationFrame(refresh);
         win.setTimeout(refresh, 120);
       }, true);
       body.addEventListener('keyup', schedule, true);
