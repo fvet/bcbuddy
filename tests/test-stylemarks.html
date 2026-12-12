@@ -223,12 +223,27 @@
       body.dispatchEvent(new Event('click', { bubbles: true }));
       setTimeout(function () {
         check('watcher: a selected row steps aside after a click', r.children[1].style.backgroundColor, '');
-        watcher.detach();
+        // Copy: after a copy event the clipboard gets the marker-free text.
+        var written = null;
+        var realClipboard = navigator.clipboard;
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { written = t; return Promise.resolve(); } } });
+        var copyWatch = S.attach(document);
+        var dt = new DataTransfer();
+        r.setAttribute('aria-selected', 'true');
+        document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: dt }));
+        setTimeout(function () {
+          check('copy: the clipboard gets marker-free text after the event',
+            written !== null && written.indexOf('~') < 0 && written.split('\n')[0].indexOf('Id') === 0, true);
+          check('copy: the copied row is the selected one', written !== null && written.split('\n')[1].indexOf('9\t') === 0, true);
+          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: realClipboard });
+          copyWatch.detach();
+          watcher.detach();
 
-        var failed = results.filter(function (line) { return line.indexOf('FAIL') === 0; });
-        document.getElementById('results').textContent =
-          results.join('\n') + '\n\nTOTAL: ' + results.length + ' checks, ' + failed.length + ' failed.';
-        document.title = failed.length ? 'FAILED' : 'ALL PASS';
+          var failed = results.filter(function (line) { return line.indexOf('FAIL') === 0; });
+          document.getElementById('results').textContent =
+            results.join('\n') + '\n\nTOTAL: ' + results.length + ' checks, ' + failed.length + ' failed.';
+          document.title = failed.length ? 'FAILED' : 'ALL PASS';
+        }, 50);
       }, 250);
     }, 100);
   }, 50);

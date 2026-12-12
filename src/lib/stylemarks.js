@@ -398,9 +398,31 @@
 
     scan();
 
+    // Copy: BC's own copy handler writes the whole row, marker columns
+    // included, during the copy event and stops that event from reaching us.
+    // So this listener only reads the marker-free text when the event starts,
+    // and writes it to the clipboard after BC's handler has finished. It
+    // does nothing unless a marker grid has a selected row.
+    function onCopy() {
+      var tables = tablesWithMarkers();
+      var parts = [];
+      tables.forEach(function (t) {
+        var text = copyText(t);
+        if (text !== null) parts.push(text);
+      });
+      if (!parts.length) return;
+      var text = parts.join('\n');
+      win.setTimeout(function () {
+        var clipboard = win.navigator && win.navigator.clipboard;
+        if (clipboard && clipboard.writeText) clipboard.writeText(text).catch(function () {});
+      }, 0);
+    }
+    win.addEventListener('copy', onCopy, true);
+
     return {
       scan: scan,
       detach: function () {
+        win.removeEventListener('copy', onCopy, true);
         seen = [];
         watched.forEach(function (w) {
           w.observer.disconnect();
