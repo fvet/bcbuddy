@@ -118,6 +118,8 @@
     errorReport: null,
     // Keyboard shortcuts icon and panel (shortcuts.js), while the switch is on.
     shortcuts: null,
+    // Style markers (stylemarks.js): the watcher on the grid, while the switch is on.
+    styleMarks: null,
     // Browser side panels showing this tab's shortcuts: [{ port, stop }].
     panelPorts: [],
     // The language picked on the options page has been looked up (see
@@ -465,6 +467,7 @@
     applyWeekNumbers();
     applyShortcuts();
     applyErrorReport();
+    applyStyleMarks();
   }
 
   function sameRule(a, b) {
@@ -979,6 +982,22 @@
     if (on === root.hasAttribute(NO_BELL_ATTR)) return;
     if (on) root.setAttribute(NO_BELL_ATTR, '');
     else root.removeAttribute(NO_BELL_ATTR);
+  }
+
+  /* ------------------------------------------------------- style markers */
+
+  /**
+   * Style markers (stylemarks.js, beta): only while the switch is on and the
+   * Web client area is on. The watcher finds marker tables itself and does
+   * nothing on a page without them, so it costs one header read per grid
+   * render on every other page.
+   */
+  function applyStyleMarks() {
+    var want = BCBuddy.styleMarksOn(state.settings) && BCBuddy.webClientOn(state.settings) &&
+      state.webClient;
+    if (want === !!state.styleMarks) return;
+    if (state.styleMarks) state.styleMarks.detach();
+    state.styleMarks = want ? BCBuddy.StyleMarks.attach(document) : null;
   }
 
   /* ------------------------------------------------------------- language */

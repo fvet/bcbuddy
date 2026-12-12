@@ -164,6 +164,8 @@
   "highlightRowDesc": { "message": "Une teinte légère sur la ligne en cours dans les lignes vente et les feuilles." },
   "stripeRowsToggle": { "message": "Lignes alternées" },
   "stripeRowsDesc": { "message": "Une ligne sur deux est légèrement grisée, pour ne pas perdre la ligne." },
+  "styleMarksToggle": { "message": "Marqueurs de style" },
+  "styleMarksDesc": { "message": "Couleurs, symboles et emoji qu'une application AL envoie avec ses données, sur les pages qui les contiennent." },
   "noAnimationsToggle": { "message": "Désactiver les animations" },
   "noAnimationsDesc": { "message": "Les pages et les volets s'affichent immédiatement au lieu de glisser." },
   "resizePanesToggle": { "message": "Largeur des volets" },

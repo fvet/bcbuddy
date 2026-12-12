@@ -369,7 +369,7 @@
   // The keyboard shortcuts have no switch: they come with the area.
   var WEB_CLIENT_KEYS = ['maximize', 'pinActionBar', 'dropdown', 'resizePanes', 'highlightRow',
     'stripeRows', 'noAnimations', 'hideNotifications', 'copyValues', 'weekNumbers',
-    'hideFactBox'];
+    'hideFactBox', 'styleMarks'];
 
   function normalizeWebClient(s) {
     var maximize = s.maximize || {};
@@ -383,6 +383,7 @@
     var copyValues = s.copyValues || {};
     var weekNumbers = s.weekNumbers || {};
     var hideFactBox = s.hideFactBox || {};
+    var styleMarks = s.styleMarks || {};
 
     return {
       maximize: {
@@ -425,6 +426,11 @@
       // read them.
       hideFactBox: {
         enabled: bool(hideFactBox.enabled, false)
+      },
+      // Off until asked for, and not documented yet (beta): it only does
+      // anything on pages whose AL app sends style markers.
+      styleMarks: {
+        enabled: bool(styleMarks.enabled, false)
       }
     };
   }
@@ -973,6 +979,7 @@
   function stripeRowsOn(settings) { return tweakOn(settings, 'stripeRows'); }
   function noAnimationsOn(settings) { return tweakOn(settings, 'noAnimations'); }
   function hideNotificationsOn(settings) { return tweakOn(settings, 'hideNotifications'); }
+  function styleMarksOn(settings) { return tweakOn(settings, 'styleMarks'); }
   function copyValuesOn(settings) { return tweakOn(settings, 'copyValues'); }
   function weekNumbersOn(settings) { return tweakOn(settings, 'weekNumbers'); }
 
@@ -1648,6 +1655,7 @@
   BCBuddy.stripeRowsOn = stripeRowsOn;
   BCBuddy.noAnimationsOn = noAnimationsOn;
   BCBuddy.hideNotificationsOn = hideNotificationsOn;
+  BCBuddy.styleMarksOn = styleMarksOn;
   BCBuddy.copyValuesOn = copyValuesOn;
   BCBuddy.weekNumbersOn = weekNumbersOn;
   BCBuddy.shortcutsOn = shortcutsOn;

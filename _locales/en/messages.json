@@ -521,6 +521,14 @@
     "message": "Every other row in a list gets a light grey, so you stay on the right line.",
     "description": "Short description under the setting's name in the Web client panel; one line."
   },
+  "styleMarksToggle": {
+    "message": "Style markers",
+    "description": "Label on the switch for coloured cells and rows that an AL app sends with its data. Beta: not documented."
+  },
+  "styleMarksDesc": {
+    "message": "Colours, symbols and emoji that an AL app sends with its data, shown on the pages that carry them.",
+    "description": "Short description under the setting's name in the Web client panel; one line."
+  },
   "noAnimationsToggle": {
     "message": "Turn off animations",
     "description": "Label on the on/off switch that makes Business Central pages, FastTabs and panes appear at once instead of sliding or fading in."

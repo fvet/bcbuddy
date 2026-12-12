@@ -326,6 +326,7 @@
     page.el.resizePanesEnabled.checked = page.state.settings.resizePanes.enabled;
     page.el.stripeRowsEnabled.checked = page.state.settings.stripeRows.enabled;
     page.el.noAnimationsEnabled.checked = page.state.settings.noAnimations.enabled;
+    page.el.styleMarksEnabled.checked = page.state.settings.styleMarks.enabled;
     page.el.hideNotificationsEnabled.checked = page.state.settings.hideNotifications.enabled;
     page.renderDropdown();
     var team = page.teamDefaults();
@@ -649,7 +650,7 @@
       'addStyle', 'styleList', 'hostedStyleList', 'emptyStyles',
       'sharedHead', 'clearShared', 'hostedManaged',
       'brandDot', 'maximizeEnabled', 'pinActionBarEnabled', 'highlightRowEnabled', 'noAnimationsEnabled',
-      'hideNotificationsEnabled', 'copyValuesEnabled', 'weekNumbersEnabled',
+      'hideNotificationsEnabled', 'copyValuesEnabled', 'weekNumbersEnabled', 'styleMarksEnabled',
       'resizePanesEnabled', 'hideFactBoxEnabled',
       'stripeRowsEnabled', 'resetWebClient', 'resetWebClientLabel', 'resetStatus',
       'dropdownWidth', 'dropdownHeight',
@@ -943,6 +944,11 @@
 
     el.noAnimationsEnabled.addEventListener('change', function () {
       state.settings.noAnimations.enabled = el.noAnimationsEnabled.checked;
+      page.save();
+    });
+
+    el.styleMarksEnabled.addEventListener('change', function () {
+      state.settings.styleMarks.enabled = el.styleMarksEnabled.checked;
       page.save();
     });
 

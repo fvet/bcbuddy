@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BCBuddy style markers</title>
+<link rel="stylesheet" href="../src/content/content.css">
+<style>
+  body { font-family: monospace; margin: 0; }
+  #results { margin-top: 12px; padding: 12px; white-space: pre-wrap; }
+  #grid-with-markers, #grid-plain, #grid-duplicate { font-family: Segoe UI, Arial, sans-serif; font-size: 13px; }
+  td, th { padding: 4px 8px; }
+</style>
+</head>
+<body>
+  <!-- A grid like the Style Test page: Amount, its companion, a row companion. -->
+  <table id="grid-with-markers">
+    <thead><tr>
+      <th abbr="Id">Id</th>
+      <th abbr="Amount">Amount</th>
+      <th abbr="Amount$CellStyle">Amount$CellStyle</th>
+      <th abbr="Scenario">Scenario</th>
+      <th abbr="Row$RowStyle">Row$RowStyle</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- A grid with the same caption twice: the duplicate rule must apply. -->
+  <table id="grid-duplicate">
+    <thead><tr>
+      <th abbr="Id">Id</th>
+      <th abbr="Amount">Amount</th>
+      <th abbr="Amount$CellStyle">Amount$CellStyle</th>
+      <th abbr="Amount$CellStyle">Amount$CellStyle</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- A grid without markers: nothing may happen to it. -->
+  <table id="grid-plain">
+    <thead><tr><th abbr="Id">Id</th><th abbr="Amount">Amount</th><th abbr="Scenario">Scenario</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><span class="stringcontrol-read">47,00</span></td><td>plain</td></tr>
+    </tbody>
+  </table>
+
+  <div id="results">running...</div>
+
+<script src="../src/lib/stylemarks.js"></script>
+<script>
+(function () {
+  var S = BCBuddy.StyleMarks;
+  var results = [];
+
+  // Loading the module must change nothing: with the switch off, a page is untouched.
+  var loadedNothing = !document.getElementById('bcb-stylemarks-collapse') &&
+    document.querySelectorAll('[data-bcb-marks]').length === 0 &&
+    document.querySelectorAll('[data-bcb-pre],[data-bcb-suf]').length === 0;
+  results.push((loadedNothing ? 'PASS  ' : 'FAIL  ') + 'load: the module adds no style, tag or marker before attach');
+  function check(name, actual, expected) {
+    var ok = JSON.stringify(actual) === JSON.stringify(expected);
+    results.push((ok ? 'PASS  ' : 'FAIL  ') + name + (ok ? '' : '\n        expected: ' + JSON.stringify(expected) + '\n        got: ' + JSON.stringify(actual)));
+  }
+  function truthy(name, actual) {
+    results.push((actual ? 'PASS  ' : 'FAIL  ') + name + (actual ? '' : '  (got: ' + JSON.stringify(actual) + ')'));
+  }
+
+  /* ---- 1. parser: the grammar, valid and rejected ---------------------- */
+  check('parse: empty is no styling', S.parse('').ok, true);
+  check('parse: hex colour', S.parse('~fg=#A4262C~').fg, '#A4262C');
+  check('parse: hex is normalised to upper case', S.parse('~bg=#fff3cd~').bg, '#FFF3CD');
+  check('parse: CSS name', S.parse('~bg=rebeccapurple~').bg, 'rebeccapurple');
+  check('parse: CSS name is case-insensitive', S.parse('~fg=Red~').fg, 'red');
+  check('parse: flags BIUS', S.parse('~st=BIUS~').st, 'BIUS');
+  check('parse: prefix emoji', S.parse('~pre=⚠~').pre, '⚠');
+  check('parse: suffix emoji', S.parse('~suf=🔥~').suf, '🔥');
+  check('parse: tooltip code T1', S.parse('~tip=T1~').tip, 'Test tooltip 1');
+  check('parse: combined marker', S.parse('~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥;tip=T1~').ok, true);
+  check('parse: rejects an unknown colour name', S.parse('~fg=notacolour~').ok, false);
+  check('parse: rejects a bad hex value', S.parse('~fg=#GG0000~').ok, false);
+  check('parse: rejects a CSS function', S.parse('~fg=url(x)~').ok, false);
+  check('parse: rejects a flag word', S.parse('~st=bold~').ok, false);
+  check('parse: rejects text as a prefix', S.parse('~pre=hello~').ok, false);
+  check('parse: rejects markup as a prefix', S.parse('~pre=<b>~').ok, false);
+  check('parse: rejects two emoji as a prefix', S.parse('~pre=⚠🔥✔~').ok, false);
+  check('parse: rejects an unknown key', S.parse('~color=red~').ok, false);
+  check('parse: rejects an unknown tooltip code', S.parse('~tip=hello~').ok, false);
+  check('parse: rejects trailing text', S.parse('~fg=red~x').ok, false);
+  check('parse: rejects a missing closing tilde', S.parse('~fg=red').ok, false);
+
+  /* ---- 2. contrast: text below 4.5:1 flips to black or white ---------- */
+  var yellow = [255, 244, 206];
+  var darkGreen = [0, 128, 0];
+  check('contrast: black text on light amber', S.readableText(yellow), '#000000');
+  check('contrast: white text on dark green', S.readableText(darkGreen), '#FFFFFF');
+  truthy('contrast: red on dark green is below 4.5 (the case we saw)', S.contrast([194, 31, 25], darkGreen) < S.MIN_CONTRAST);
+  truthy('contrast: black on light amber passes 4.5', S.contrast([0, 0, 0], yellow) >= S.MIN_CONTRAST);
+
+  /* ---- 3. layout: markers found by caption; duplicates and plain grids ----- */
+  var gridMarkers = document.getElementById('grid-with-markers');
+  var gridDup = document.getElementById('grid-duplicate');
+  var gridPlain = document.getElementById('grid-plain');
+  var layout = S.markerLayout(gridMarkers);
+  check('layout: amount and companion columns found', layout && layout.amount + ':' + layout.cell + ':' + layout.row, '1:2:4');
+  check('layout: a plain grid has no layout', S.markerLayout(gridPlain), null);
+  check('layout: a duplicate caption is not matched', S.markerLayout(gridDup).cell, -1);
+
+  /* ---- 4. fill the markers grid with the rows we checked on the Sandbox ---- */
+  function addRow(tbody, id, amount, cellMarker, rowMarker, selected) {
+    var tr = document.createElement('tr');
+    if (selected) tr.setAttribute('aria-selected', 'true');
+    else tr.setAttribute('aria-selected', 'false');
+    tr.innerHTML = '<td>' + id + '</td><td><span class="stringcontrol-read">' + amount + '</span></td>' +
+      '<td></td><td>scenario</td><td></td>';
+    tr.children[2].textContent = cellMarker;
+    tr.children[4].textContent = rowMarker;
+    tbody.appendChild(tr);
+    return tr;
+  }
+  var body = gridMarkers.querySelector('tbody');
+  var rowBgOnly = addRow(body, 1, '47,00', '~bg=#DFF6DD~', '', false);
+  var rowTextOnly = addRow(body, 2, '94,00', '~fg=#A4262C~', '', false);
+  var rowFlags = addRow(body, 3, '141,00', '~st=I~', '', false);
+  var rowRowBg = addRow(body, 4, '188,00', '', '~bg=#FFF4CE~', false);
+  var rowPrefix = addRow(body, 5, '230,00', '~pre=⚠;suf=🔥~', '', false);
+  var rowSelected = addRow(body, 6, '22,00', '~fg=#A4262C;bg=#FFF4CE;st=B~', '', true);
+  var rowMixed = addRow(body, 7, '69,00', '~fg=#A4262C;bg=#FFF4CE;st=B~', '', false);
+  var rowRowBgSelected = addRow(body, 8, '116,00', '', '~bg=#FFF4CE~', true);
+
+  // The duplicate grid: two companions with the same caption; the cell marker must not apply.
+  var dupBody = gridDup.querySelector('tbody');
+  var dupRow = document.createElement('tr');
+  dupRow.setAttribute('aria-selected', 'false');
+  dupRow.innerHTML = '<td>1</td><td><span class="stringcontrol-read">99,00</span></td><td>~bg=#DFF6DD~</td><td>~fg=#107C10~</td>';
+  dupBody.appendChild(dupRow);
+
+  var paint = S.paintTable(gridMarkers, layout);
+  check('paint: unselected rows painted', paint.painted, 6);
+  check('paint: selected rows stepped aside', paint.stepped, 2);
+
+  /* ---- 5. the overlay model: a marker sets only what it names ---------- */
+  var span = function (row) { return row.children[1].querySelector('span.stringcontrol-read'); };
+  check('model: background only keeps the text colour (no inline colour set)', span(rowBgOnly).style.color, '');
+  check('model: background only sets the cell background', rowBgOnly.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+  check('model: text colour only sets the colour', span(rowTextOnly).style.color, 'rgb(164, 38, 44)');
+  check('model: text colour only leaves the weight alone', span(rowTextOnly).style.fontWeight, '');
+  check('model: italic only sets italic', span(rowFlags).style.fontStyle, 'italic');
+  check('model: italic only switches bold off', span(rowFlags).style.fontWeight, 'normal');
+  check('model: row background reaches every cell', rowRowBg.children[0].style.backgroundColor, 'rgb(255, 244, 206)');
+  check('model: prefix and suffix as data attributes', [span(rowPrefix).getAttribute('data-bcb-pre'), span(rowPrefix).getAttribute('data-bcb-suf')], ['⚠', '🔥']);
+  check('model: a prefix is not inserted as an element', rowPrefix.children[1].children.length, 1);
+
+  /* ---- 6. selected rows keep BC's colour; markers step aside ------------- */
+  check('select: a selected row gets no cell background', rowSelected.children[1].style.backgroundColor, '');
+  check('select: a selected row gets no text colour', span(rowSelected).style.color, '');
+  check('select: a selected row gets no row background', rowRowBgSelected.children[0].style.backgroundColor, '');
+  check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
+
+  /* ---- 7. the contrast pass on the rows we saw (red on yellow, green) -------- */
+  check('contrast pass: red bold on light amber stays readable (not changed)', span(rowMixed).style.color, 'rgb(164, 38, 44)');
+
+  /* ---- 8. duplicate captions: fail closed, columns still collapsed ----- */
+  var dupLayout = S.markerLayout(gridDup);
+  check('duplicate: no cell marker is matched', dupLayout ? dupLayout.cell : -1, -1);
+  var dupPaint = dupLayout ? S.paintTable(gridDup, dupLayout) : null;
+  check('duplicate: nothing is painted from a duplicate caption', dupPaint ? dupPaint.painted : null, 0);
+  check('duplicate: the duplicate row keeps its cell untouched', dupRow.children[1].style.backgroundColor, '');
+
+  /* ---- 9. no-op: a page without markers gets nothing ----------------------- */
+  // A separate document with only a plain grid: attach must add nothing at all.
+  var plainDoc = document.implementation.createHTMLDocument('plain');
+  plainDoc.body.innerHTML = gridPlain.outerHTML;
+  var plainWatch = S.attach(plainDoc);
+  check('no-op: no collapse style added on a page without markers', plainDoc.getElementById('bcb-stylemarks-collapse'), null);
+  check('no-op: no marker tag added to a plain grid', plainDoc.querySelectorAll('[data-bcb-marks]').length, 0);
+  check('no-op: a plain span keeps no marker attribute', plainDoc.querySelector('span').getAttribute('data-bcb-pre'), null);
+  plainWatch.detach();
+  // And the marker document: detach removes what attach added.
+  var markWatch = S.attach(document);
+  check('attach: the collapse style is added on a page with markers', !!document.getElementById('bcb-stylemarks-collapse'), true);
+  markWatch.detach();
+  check('detach: the collapse style is removed again', !!document.getElementById('bcb-stylemarks-collapse'), false);
+
+  /* ---- 10. copy text: no marker columns, selected rows only -------------- */
+  var copy = S.copyText(gridMarkers);
+  var lines = copy ? copy.split('\n') : [];
+  check('copy: header has no marker column', lines[0], 'Id\tAmount\tScenario');
+  check('copy: one line per selected row, markers removed', lines.slice(1), ['6\t22,00\tscenario', '8\t116,00\tscenario']);
+  check('copy: no marker text anywhere', copy && copy.indexOf('~') >= 0, false);
+  check('copy: a table without markers gives nothing', S.copyText(gridPlain), null);
+  gridMarkers.querySelectorAll('tbody tr').forEach(function (r) { r.setAttribute('aria-selected', 'false'); });
+  check('copy: no selected row gives nothing', S.copyText(gridMarkers), null);
+
+  /* ---- 11. the watcher: a rebuilt row gets its styling again ---------------- */
+  var watcher = S.attach(document);
+  setTimeout(function () {
+    // BC rebuilds the rows inside the same body: replace them and check the new rows are styled.
+    while (body.firstChild) body.removeChild(body.firstChild);
+    var r = addRow(body, 9, '10,00', '~bg=#DFF6DD~', '', false);
+    setTimeout(function () {
+      check('watcher: a rebuilt row is styled again', r.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+      // A click inside the body re-runs the styling for the selection.
+      r.setAttribute('aria-selected', 'true');
+      body.dispatchEvent(new Event('click', { bubbles: true }));
+      setTimeout(function () {
+        check('watcher: a selected row steps aside after a click', r.children[1].style.backgroundColor, '');
+        watcher.detach();
+
+        var failed = results.filter(function (line) { return line.indexOf('FAIL') === 0; });
+        document.getElementById('results').textContent =
+          results.join('\n') + '\n\nTOTAL: ' + results.length + ' checks, ' + failed.length + ' failed.';
+        document.title = failed.length ? 'FAILED' : 'ALL PASS';
+      }, 250);
+    }, 100);
+  }, 50);
+})();
+</script>
+</body>
+</html>
