@@ -36,7 +36,8 @@
  *
  * Business Central opens Help, Copilot, Page Inspection and the
  * Personalization field list at a fixed width. This gives each a drag handle
- * on its left edge, as BC has for the FactBox pane: drag to make the pane
+ * on its left edge, as BC has for the FactBox pane, and so does the docked
+ * keyboard shortcuts panel (#bcb-keys): drag to make the pane
  * wider or narrower, double-click to give it back its own width. The width is
  * remembered per kind of pane, in every BC tab.
  *
@@ -72,7 +73,7 @@
 
   // Kinds of pane, each with its own width: the custom property and the
   // attribute that says one is saved.
-  var KINDS = ['inspect', 'design', 'side'];
+  var KINDS = ['inspect', 'design', 'side', 'keys'];
 
   // How wide the grab zone on the left edge is, in px, as BC's own FactBox
   // handle (2px bar + 10px). Must match the ::before in content.css.
@@ -91,6 +92,8 @@
   /** Which kind of pane this element is, or ''. */
   function kindOf(el) {
     if (!el || el.nodeType !== 1) return '';
+    // The keyboard shortcuts panel, docked on the right of the top page.
+    if (el.id === 'bcb-keys') return 'keys';
     if (el.matches(DESIGN_SEL)) {
       var designer = el.parentNode.parentNode;
       return designer.classList.contains('inspector') ? 'inspect' : 'design';

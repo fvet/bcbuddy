@@ -6,7 +6,7 @@
 // It has no switch of its own: the icon is there while the Web client area or
 // Help & feedback is on. BC Buddy no longer adds an entry to BC's own settings
 // pane; the panel's gear opens the options page. Where the browser cannot open
-// a side panel, the button opens the floating panel in the page instead.
+// a side panel (an installed web app), the button opens a docked panel in the page instead.
 //
 // - **Side panel.** The button sends `bcb:toggle-side-panel`; the service
 //   worker calls `chrome.sidePanel.open({ windowId })` at once, while the click
@@ -100,9 +100,8 @@
 //   bar); Alt+F2 needs a form without `form-no-factboxes`. The cursor is read
 //   when the panel opens and when the page changes, not as it moves.
 // - **The panel.** It stays open until ×, Escape (with the focus in it) or the
-//   icon closes it; a click in BC does not. The header is a drag handle
-//   (pointer capture, so the drag keeps going over BC's frame); the spot is
-//   kept for the tab's lifetime, clamped to the window. While it is open, an
+//   icon closes it; a click in BC does not. It is docked at the right edge,
+//   under BC's top bar, and does not move or drag. While it is open, an
 //   observer on the direct children of each `.spa-container` notices BC
 //   adding or removing a page, and the panel refills once the new top view
 //   has a root form (up to 10 tries, 300 ms apart). A lookup is a view too
@@ -189,8 +188,6 @@
   var REFRESH_MS = 300;
   var REFRESH_TRIES = 10;
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  // How much of a dragged panel stays in view at the bottom of the window.
-  var MIN_SHOWN = 120;
 
   // One link, to Microsoft's full article. Without a locale in the path,
   // Learn opens it in the reader's language.
@@ -263,6 +260,39 @@
     return keys.split(' / ').map(function (alt) {
       return alt.split(', ').map(function (combo) { return combo.split('+'); });
     });
+  }
+
+  /**
+   * The keys of one shortcut as lines of at most KEYS_PER_LINE keys each, so
+   * a long combination wraps instead of widening the column. `make(tag,
+   * className, text)` builds each node, so the page and the side panel share
+   * the split. Returns an array of span.keyline elements, one per line.
+   */
+  var KEYS_PER_LINE = 2;
+  function keyLines(keys, make) {
+    var lines = [];
+    var line = null;
+    var shown = 0;
+    function put(node, isKey) {
+      if (!line || (isKey && shown === KEYS_PER_LINE)) {
+        line = make('span', 'keyline', '');
+        lines.push(line);
+        shown = 0;
+      }
+      if (isKey) shown++;
+      line.appendChild(node);
+    }
+    keyParts(keys).forEach(function (alt, a) {
+      if (a) put(make('span', 'glue', '/'), false);
+      alt.forEach(function (combo, c) {
+        if (c) put(make('span', 'glue', ','), false);
+        combo.forEach(function (key, k) {
+          if (k) put(make('span', 'glue', '+'), false);
+          put(make('kbd', '', key), true);
+        });
+      });
+    });
+    return lines;
   }
 
   /** BC's client document: the iframe's on BC online, else this one. */
@@ -402,35 +432,129 @@
 
   function renderKeys(doc, keys) {
     var dt = el(doc, 'dt');
-    keyParts(keys).forEach(function (alt, a) {
-      if (a) dt.appendChild(el(doc, 'span', 'bcb-keys__sep', ' / '));
-      alt.forEach(function (combo, c) {
-        if (c) dt.appendChild(el(doc, 'span', 'bcb-keys__sep', ', '));
-        combo.forEach(function (key, k) {
-          if (k) dt.appendChild(el(doc, 'span', 'bcb-keys__plus', '+'));
-          dt.appendChild(el(doc, 'kbd', '', key));
-        });
-      });
-    });
+    keyLines(keys, function (tag, className, text) {
+      return el(doc, tag, className, text);
+    }).forEach(function (line) { dt.appendChild(line); });
     return dt;
   }
 
+  /**
+   * BC's own look for the panel, light or dark, read from the page background
+   * BC draws behind its panes: once per open, not per row. A transparent or
+   * unreadable background counts as light, BC's default.
+   */
+  function bcTheme(client) {
+    try {
+      var css = client.defaultView.getComputedStyle(client.body).backgroundColor;
+      var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(css);
+      if (!m || (m[4] !== undefined && parseFloat(m[4]) === 0)) return 'light';
+      var luma = 0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3];
+      return luma < 128 ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  }
+
   /** The panel's element, not yet in the page. All text goes in as text. */
-  function buildPanel(doc, list, t) {
+  function buildPanel(doc, list, t, theme, onSettings, onCollapse) {
     var panel = el(doc, 'div');
     panel.id = PANEL_ID;
+    // The look shared with the browser's side panel (src/shared/keys-look.css),
+    // in BC's own light or dark, not the browser's.
+    panel.className = 'keys-look';
+    panel.setAttribute('data-theme', theme);
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', t('scTitle'));
     panel.tabIndex = -1;
-    panel.appendChild(buildHead(doc, t));
+    panel.appendChild(buildHead(doc, t, onSettings, onCollapse));
+    // Shown alone when the panel is collapsed: BC Buddy's icon, to open it again.
+    if (onCollapse) {
+      var strip = el(doc, 'button', 'icon-button bcb-keys__strip');
+      strip.type = 'button';
+      strip.title = t('scExpand');
+      strip.setAttribute('aria-label', t('scExpand'));
+      strip.appendChild(peopleSvg(doc));
+      strip.addEventListener('click', function (event) {
+        if (event.isTrusted) onCollapse();
+      });
+      panel.appendChild(strip);
+    }
     fillPanel(panel, list, t);
     return panel;
   }
 
-  function buildHead(doc, t) {
-    var head = el(doc, 'div', 'bcb-keys__head');
+  // The gear of the browser's side panel (sidepanel.html), drawn the same way.
+  var GEAR = [
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'
+  ];
+  function gearSvg(doc) {
+    var svg = doc.createElementNS(SVG_NS, 'svg');
+    [['viewBox', '0 0 24 24'], ['width', '18'], ['height', '18'], ['aria-hidden', 'true'], ['fill', 'none'],
+      ['stroke', 'currentColor'], ['stroke-width', '1.5'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]
+      .forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    GEAR.forEach(function (d) {
+      var path = doc.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  function closeSvg(doc) {
+    var svg = doc.createElementNS(SVG_NS, 'svg');
+    [['viewBox', '0 0 16 16'], ['width', '16'], ['height', '16'], ['aria-hidden', 'true'], ['fill', 'none'],
+      ['stroke', 'currentColor'], ['stroke-width', '1.5'], ['stroke-linecap', 'round']]
+      .forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    var path = doc.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M3.5 3.5l9 9M12.5 3.5l-9 9');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  // The collapse control: a box with an arrow, as BC's own pane buttons.
+  function collapseSvg(doc) {
+    var svg = doc.createElementNS(SVG_NS, 'svg');
+    [['viewBox', '0 0 16 16'], ['width', '16'], ['height', '16'], ['aria-hidden', 'true'], ['fill', 'none'],
+      ['stroke', 'currentColor'], ['stroke-width', '1.3'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]
+      .forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    ['M2.5 2.5h11v11h-11z', 'M7 8h5.5M10 5.5 12.5 8 10 10.5'].forEach(function (d) {
+      var path = doc.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  function buildHead(doc, t, onSettings, onCollapse) {
+    var head = el(doc, 'div', 'head bcb-keys__head');
     head.appendChild(el(doc, 'h2', '', t('scTitle')));
-    var close = el(doc, 'button', 'bcb-keys__close', '×');
+    if (onCollapse) {
+      var fold = el(doc, 'button', 'icon-button bcb-keys__collapse');
+      fold.type = 'button';
+      fold.title = t('scCollapse');
+      fold.setAttribute('aria-label', t('scCollapse'));
+      fold.appendChild(collapseSvg(doc));
+      fold.addEventListener('click', function (event) {
+        if (event.isTrusted) onCollapse();
+      });
+      head.appendChild(fold);
+    }
+    if (onSettings) {
+      // Opens BC Buddy's settings, as the side panel's gear does. Real clicks only.
+      var gear = el(doc, 'button', 'icon-button bcb-keys__gear');
+      gear.type = 'button';
+      gear.title = t('gearMenuSettings');
+      gear.setAttribute('aria-label', t('gearMenuSettings'));
+      gear.appendChild(gearSvg(doc));
+      gear.addEventListener('click', function (event) {
+        if (event.isTrusted) onSettings();
+      });
+      head.appendChild(gear);
+    }
+    // An X drawn at 16 px, as BC's own pane close buttons (a text × is too small).
+    var close = el(doc, 'button', 'icon-button bcb-keys__close');
+    close.appendChild(closeSvg(doc));
     close.type = 'button';
     close.title = t('scClose');
     close.setAttribute('aria-label', t('scClose'));
@@ -442,10 +566,14 @@
   function fillPanel(panel, list, t) {
     var doc = panel.ownerDocument;
     var head = panel.firstElementChild;
-    while (head.nextSibling) panel.removeChild(head.nextSibling);
+    Array.prototype.slice.call(panel.children).forEach(function (node) {
+      if (node !== head && !node.classList.contains('bcb-keys__strip')) panel.removeChild(node);
+    });
 
+    var main = el(doc, 'main');
     list.forEach(function (section) {
-      var heading = el(doc, 'h3', '', section.title);
+      var card = el(doc, 'section', 'card');
+      var heading = el(doc, 'h2', '', section.title);
       // A (?) that shows the note on hover or keyboard focus (content.css).
       if (section.note) {
         var info = el(doc, 'span', 'bcb-keys__info', '?');
@@ -455,14 +583,16 @@
         info.setAttribute('data-tip', section.note);
         heading.appendChild(info);
       }
-      panel.appendChild(heading);
+      card.appendChild(heading);
       var dl = el(doc, 'dl');
       section.rows.forEach(function (row) {
         dl.appendChild(renderKeys(doc, row[0]));
         dl.appendChild(el(doc, 'dd', '', row[1]));
       });
-      panel.appendChild(dl);
+      card.appendChild(dl);
+      main.appendChild(card);
     });
+    panel.appendChild(main);
 
     var foot = el(doc, 'div', 'bcb-keys__foot');
     var links = el(doc, 'p');
@@ -597,50 +727,6 @@
   }
 
   /**
-   * Puts the panel at left, top, kept inside the window with at least
-   * MIN_SHOWN px of it in view. Returns where it went, as { left, top }.
-   */
-  function place(panel, left, top, width) {
-    var win = panel.ownerDocument.defaultView;
-    left = Math.round(Math.max(0, Math.min(left, win.innerWidth - width)));
-    top = Math.round(Math.max(0, Math.min(top, win.innerHeight - MIN_SHOWN)));
-    panel.style.left = left + 'px';
-    panel.style.right = 'auto';
-    panel.style.top = top + 'px';
-    panel.style.maxHeight = 'calc(100vh - ' + (top + 16) + 'px)';
-    return { left: left, top: top };
-  }
-
-  /**
-   * Lets the panel be dragged by its header. The listeners sit on the header
-   * only and do nothing until it is pressed; pointer capture keeps the moves
-   * coming while the pointer is over BC's frame. onMoved gets where it was
-   * dropped.
-   */
-  function draggable(panel, onMoved) {
-    var head = panel.querySelector('.bcb-keys__head');
-    var grab = null;
-    head.addEventListener('pointerdown', function (event) {
-      if (event.button !== 0 || event.target.closest('button')) return;
-      var box = panel.getBoundingClientRect();
-      grab = { id: event.pointerId, dx: event.clientX - box.left, dy: event.clientY - box.top, width: box.width, at: null };
-      try { head.setPointerCapture(event.pointerId); } catch (e) { /* not an active pointer */ }
-      event.preventDefault();
-    });
-    head.addEventListener('pointermove', function (event) {
-      if (!grab || event.pointerId !== grab.id) return;
-      grab.at = place(panel, event.clientX - grab.dx, event.clientY - grab.dy, grab.width);
-    });
-    function drop(event) {
-      if (!grab || event.pointerId !== grab.id) return;
-      if (grab.at) onMoved(grab.at);
-      grab = null;
-    }
-    head.addEventListener('pointerup', drop);
-    head.addEventListener('pointercancel', drop);
-  }
-
-  /**
    * Calls onChange when BC adds or removes a page: an observer on the direct
    * children of each .spa-container, never a subtree, so typing and
    * scrolling in a grid never reach it.
@@ -667,7 +753,6 @@
     var open = null;
     var detached = false;
     var observer = null;
-    var spot = null;
     // Keeps the icon out of the way when the bar is full; see watchFit().
     var fit = null;
 
@@ -716,22 +801,37 @@
       if (button) button.setAttribute('aria-expanded', value ? 'true' : 'false');
     }
 
+    // Folded to a strip with BC Buddy's icon, and back. It is remembered for as
+    // long as this tab lives, so the panel opens as it was left.
+    var collapsed = false;
+    function toggleCollapsed() {
+      collapsed = !collapsed;
+      var root = doc.documentElement;
+      if (collapsed) root.setAttribute('data-bcb-keys-collapsed', '');
+      else root.removeAttribute('data-bcb-keys-collapsed');
+      if (open) open.panel.classList.toggle('bcb-keys--collapsed', collapsed);
+      if (open && !collapsed) open.panel.focus();
+    }
+
     function show() {
       var client = clientDoc(doc);
       // Read the cursor before the panel takes the focus.
       var returnTo = client.activeElement;
       var view = topView(client);
       var actions = pageActions(view, client.activeElement);
-      var panel = buildPanel(doc, sections(actions, context(client), t), t);
+      var panel = buildPanel(doc, sections(actions, context(client), t), t, bcTheme(client),
+        options.onSettings, toggleCollapsed);
+      if (collapsed) panel.classList.add('bcb-keys--collapsed');
 
       var header = doc.getElementById('O365_NavHeader');
-      var top = header ? Math.round(header.getBoundingClientRect().bottom) + 8 : 16;
+      // Docked under BC's top bar, from the top of the page to the bottom of
+      // the window, at the right edge (content.css, #bcb-keys).
+      var top = header ? Math.round(header.getBoundingClientRect().bottom) : 0;
       panel.style.top = top + 'px';
-      panel.style.maxHeight = 'calc(100vh - ' + (top + 16) + 'px)';
       doc.body.appendChild(panel);
-      // Back where it was last dropped, for as long as this tab lives.
-      if (spot) place(panel, spot.left, spot.top, panel.getBoundingClientRect().width);
-      draggable(panel, function (where) { spot = where; });
+      // BC's client frame makes room for the panel (content.css).
+      doc.documentElement.setAttribute('data-bcb-keys-open', '');
+      if (collapsed) doc.documentElement.setAttribute('data-bcb-keys-collapsed', '');
 
       function onKey(event) {
         if (event.key !== 'Escape') return;
@@ -789,6 +889,8 @@
       was.pages.disconnect();
       win.clearTimeout(was.timer);
       was.panel.remove();
+      doc.documentElement.removeAttribute('data-bcb-keys-open');
+      doc.documentElement.removeAttribute('data-bcb-keys-collapsed');
       setExpanded(false);
       // Back to where the cursor was, so typing goes on there.
       if (restoreFocus && was.returnTo && was.returnTo.isConnected && was.returnTo.focus) {
@@ -881,6 +983,7 @@
     DOCS: DOCS,
     tooltipKey: tooltipKey,
     keyParts: keyParts,
+    keyLines: keyLines,
     iconFits: iconFits,
     fitIcon: fitIcon,
     pageActions: pageActions,
