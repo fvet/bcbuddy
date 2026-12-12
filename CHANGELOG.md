@@ -11,6 +11,8 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- Fixed: the BC Buddy icon and the keyboard shortcut now open the shortcuts panel on the page when Business Central runs as an installed app, where the browser's side panel is not available.
+
 <!-- --8<-- [start:released] -->
 
 ## 1.1.4 — 2026-12-12

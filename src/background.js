@@ -180,6 +180,15 @@ chrome.commands.onCommand.addListener(function (command, tab) {
 // it connected with and the view it shows, 'home', 'shortcuts' or 'help'. Only our
 // own extension pages count.
 var sidePanels = {};
+// The kind of each browser window, 'normal' or 'app' (an installed web app),
+// by window id. Filled from the browser and kept up to date; the windows API
+// needs no permission for this.
+var windowKinds = {};
+chrome.windows.getAll().then(function (list) {
+  list.forEach(function (win) { windowKinds[win.id] = win.type; });
+}).catch(function () { /* unknown: the side panel is tried as before */ });
+chrome.windows.onCreated.addListener(function (win) { windowKinds[win.id] = win.type; });
+chrome.windows.onRemoved.addListener(function (id) { delete windowKinds[id]; });
 // The view asked for while the panel was still opening, by window id. The
 // panel asks for it when it connects; without one it shows its start view,
 // as when the toolbar icon opened it.
@@ -225,6 +234,11 @@ function toggleSidePanel(tab, view, toggle) {
     } catch (e) { delete sidePanels[tab.windowId]; }
   }
   if (!chrome.sidePanel || !chrome.sidePanel.open) return Promise.resolve(false);
+  // An installed web app (BC as an app) runs in an "app" window, which has no
+  // side panel. Say so here instead of asking the browser: it may answer
+  // without showing anything, and then the page would never open its floating
+  // panel. The kind is cached, since sidePanel.open() must run during the click.
+  if (windowKinds[tab.windowId] && windowKinds[tab.windowId] !== 'normal') return Promise.resolve(false);
   pendingViews[tab.windowId] = view;
   return chrome.sidePanel.open({ windowId: tab.windowId })
     .then(function () { return true; }, function () {
