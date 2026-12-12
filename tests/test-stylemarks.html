@@ -98,9 +98,10 @@
   var gridDup = document.getElementById('grid-duplicate');
   var gridPlain = document.getElementById('grid-plain');
   var layout = S.markerLayout(gridMarkers);
-  check('layout: amount and companion columns found', layout && layout.amount + ':' + layout.cell + ':' + layout.row, '1:2:4');
+  check('layout: the Amount companion pairs with its column (source 1, companion 2)', JSON.stringify(layout.cellPairs), '[{"companion":2,"source":1}]');
+  check('layout: the row companion is found', layout.row, 4);
   check('layout: a plain grid has no layout', S.markerLayout(gridPlain), null);
-  check('layout: a duplicate caption is not matched', S.markerLayout(gridDup).cell, -1);
+  check('layout: a duplicate caption is not matched (no usable companion, no layout)', S.markerLayout(gridDup), null);
 
   /* ---- 4. fill the markers grid with the rows we checked on the Sandbox ---- */
   function addRow(tbody, id, amount, cellMarker, rowMarker, selected) {
@@ -201,6 +202,20 @@
   check('live row 14: the cell text colour wins over the row text colour', liveSpan(live14).style.color, 'rgb(164, 38, 44)');
   check('live row 14: the cell background is set', live14.children[1].style.backgroundColor, 'rgb(255, 244, 206)');
   liveTable.remove();
+
+  /* ---- any column, not only Amount: a Value companion styles Value ---- */
+  var anyTable = document.createElement('table');
+  anyTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Description">Description</th><th abbr="Value">Value</th>' +
+    '<th abbr="Value$CellStyle">Value$CellStyle</th></tr></thead>' +
+    '<tbody><tr aria-selected="false"><td>1</td><td>x</td><td><span class="stringcontrol-read">10,00</span></td>' +
+    '<td>~fg=#A4262C;bg=#FDE7E9;st=B;pre=⚠~</td></tr></tbody>';
+  document.body.appendChild(anyTable);
+  S.paintTable(anyTable, S.markerLayout(anyTable));
+  var anyCell = anyTable.querySelector('tbody tr').children[2];
+  check('any column: the Value cell takes its colour', anyCell.querySelector('span').style.color, 'rgb(164, 38, 44)');
+  check('any column: the Value cell takes its background', anyCell.style.backgroundColor, 'rgb(253, 231, 233)');
+  check('any column: the Value cell takes its prefix', anyCell.querySelector('span').getAttribute('data-bcb-pre'), '⚠');
+  anyTable.remove();
   check('select: a selected row gets no row background', rowRowBgSelected.children[0].style.backgroundColor, '');
   check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
 
@@ -211,7 +226,7 @@
   var dupLayout = S.markerLayout(gridDup);
   check('duplicate: no cell marker is matched', dupLayout ? dupLayout.cell : -1, -1);
   var dupPaint = dupLayout ? S.paintTable(gridDup, dupLayout) : null;
-  check('duplicate: nothing is painted from a duplicate caption', dupPaint ? dupPaint.painted : null, 0);
+  check('duplicate: nothing is painted from a duplicate caption', dupPaint ? dupPaint.painted : 0, 0);
   check('duplicate: the duplicate row keeps its cell untouched', dupRow.children[1].style.backgroundColor, '');
   // A duplicate cell caption blocks only the cell marker: a row marker still applies.
   var mixed = document.createElement('table');

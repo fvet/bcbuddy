@@ -168,15 +168,21 @@
     for (i = 0; i < ths.length; i++) labels.push(label(ths[i]));
     var count = {};
     labels.forEach(function (l) { if (MARK_CAPTION.test(l)) count[l] = (count[l] || 0) + 1; });
-    var amount = labels.indexOf('Amount');
-    var cell = labels.indexOf('Amount$CellStyle');
+    // Every unique $CellStyle companion sits right after its column: that
+    // column is the source its marker colours (fail closed on a duplicate).
+    var cellPairs = [];
+    labels.forEach(function (l, idx) {
+      if (/\$CellStyle$/.test(l) && count[l] === 1 && idx > 0) {
+        cellPairs.push({ companion: idx, source: idx - 1 });
+      }
+    });
     var row = labels.indexOf('Row$RowStyle');
-    if (amount < 0 || cell < 0) return null;
+    var rowOk = row >= 0 && count['Row$RowStyle'] === 1;
+    if (!cellPairs.length && !rowOk) return null;
     return {
       size: ths.length,
-      amount: amount,
-      cell: count['Amount$CellStyle'] === 1 ? cell : -1,
-      row: count['Row$RowStyle'] === 1 ? row : -1,
+      cellPairs: cellPairs,
+      row: rowOk ? row : -1,
       markers: labels.map(function (l, idx) { return MARK_CAPTION.test(l) ? idx : -1; })
         .filter(function (idx) { return idx >= 0; })
     };
@@ -214,7 +220,9 @@
       if (row.children.length < layout.size) continue;
       todo.push({
         row: row,
-        cell: layout.cell >= 0 ? parse(row.children[layout.cell].textContent) : { ok: false },
+        cells: layout.cellPairs.map(function (pair) {
+          return { source: pair.source, marker: parse(row.children[pair.companion].textContent) };
+        }),
         rowStyle: layout.row >= 0 ? parse(row.children[layout.row].textContent) : { ok: false }
       });
     }
@@ -243,10 +251,11 @@
         did = true;
       }
       // The cell style: only the amount cell, and only when its caption is unique (fail closed).
-      if (item.cell.ok) {
-        var amount = item.row.children[layout.amount];
-        var span = amount.querySelector('span.stringcontrol-read');
-        var cell = item.cell;
+      for (var k = 0; k < item.cells.length; k++) {
+        if (!item.cells[k].marker.ok) continue;
+        var target = item.row.children[item.cells[k].source];
+        var span = target.querySelector('span.stringcontrol-read');
+        var cell = item.cells[k].marker;
         if (span) {
           if (cell.fg) span.style.setProperty('color', cell.fg, 'important');
           if (cell.st) {
@@ -258,7 +267,7 @@
           if (cell.pre) span.setAttribute('data-bcb-pre', cell.pre);
           if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
         }
-        if (cell.bg && !selected) amount.style.setProperty('background-color', cell.bg, 'important');
+        if (cell.bg && !selected) target.style.setProperty('background-color', cell.bg, 'important');
         did = true;
       }
       if (did && !selected) painted++;
