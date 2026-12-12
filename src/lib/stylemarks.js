@@ -189,10 +189,38 @@
   }
 
 
+  /* ------------------------------------------------- backgrounds, hover-aware
+   * A marker background is a custom property read by one stylesheet rule. The
+   * rule applies only while the cell is not hovered, so BC's own hover colour
+   * (the teal) shows on a marked cell exactly as on an unmarked one. Nothing
+   * is copied from BC's theme, and the rule has no !important, so BC's
+   * selected-row and hover rules keep their order.
+   */
+  var BG_STYLE_ID = 'bcb-stylemarks-bg';
+
+  /** Adds the stylesheet rule once per document. */
+  function ensureBgStyle(doc) {
+    if (doc.getElementById(BG_STYLE_ID)) return;
+    var st = doc.createElement('style');
+    st.id = BG_STYLE_ID;
+    st.textContent = 'td[data-bcb-bg]:not(:hover) { background-color: var(--bcb-bg); }';
+    doc.head.appendChild(st);
+  }
+
+  function setBg(cell, colour) {
+    cell.setAttribute('data-bcb-bg', '');
+    cell.style.setProperty('--bcb-bg', colour);
+  }
+
+  function clearBg(cell) {
+    cell.removeAttribute('data-bcb-bg');
+    cell.style.removeProperty('--bcb-bg');
+  }
+
   function clearRow(row) {
     for (var c = 0; c < row.children.length; c++) {
       var cell = row.children[c];
-      cell.style.removeProperty('background-color');
+      clearBg(cell);
       var spans = cell.querySelectorAll('span.stringcontrol-read');
       for (var s = 0; s < spans.length; s++) {
         spans[s].style.removeProperty('display');
@@ -212,6 +240,7 @@
    */
   function paintTable(table, layout) {
     var doc = table.ownerDocument;
+    ensureBgStyle(doc);
     var rows = table.querySelectorAll('tbody tr');
     var todo = [];
     var i;
@@ -241,7 +270,7 @@
       if (item.rowStyle.ok && (item.rowStyle.bg || item.rowStyle.fg || item.rowStyle.st)) {
         for (c = 0; c < item.row.children.length; c++) {
           var rowCell = item.row.children[c];
-          if (item.rowStyle.bg && !selected) rowCell.style.setProperty('background-color', item.rowStyle.bg, 'important');
+          if (item.rowStyle.bg && !selected) setBg(rowCell, item.rowStyle.bg);
           var rowSpans = rowCell.querySelectorAll('span.stringcontrol-read');
           for (var rs = 0; rs < rowSpans.length; rs++) {
             if (item.rowStyle.fg) rowSpans[rs].style.setProperty('color', item.rowStyle.fg, 'important');
@@ -267,7 +296,7 @@
           if (cell.pre) span.setAttribute('data-bcb-pre', cell.pre);
           if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
         }
-        if (cell.bg && !selected) target.style.setProperty('background-color', cell.bg, 'important');
+        if (cell.bg && !selected) setBg(target, cell.bg);
         did = true;
       }
       if (did && !selected) painted++;

@@ -139,17 +139,17 @@
   /* ---- 5. the overlay model: a marker sets only what it names ---------- */
   var span = function (row) { return row.children[1].querySelector('span.stringcontrol-read'); };
   check('model: background only keeps the text colour (no inline colour set)', span(rowBgOnly).style.color, '');
-  check('model: background only sets the cell background', rowBgOnly.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+  check('model: background only sets the cell background', getComputedStyle(rowBgOnly.children[1]).backgroundColor, 'rgb(223, 246, 221)');
   check('model: text colour only sets the colour', span(rowTextOnly).style.color, 'rgb(164, 38, 44)');
   check('model: text colour only leaves the weight alone', span(rowTextOnly).style.fontWeight, '');
   check('model: italic only sets italic', span(rowFlags).style.fontStyle, 'italic');
   check('model: italic only switches bold off', span(rowFlags).style.fontWeight, 'normal');
-  check('model: row background reaches every cell', rowRowBg.children[0].style.backgroundColor, 'rgb(255, 244, 206)');
+  check('model: row background reaches every cell', getComputedStyle(rowRowBg.children[0]).backgroundColor, 'rgb(255, 244, 206)');
   check('model: prefix and suffix as data attributes', [span(rowPrefix).getAttribute('data-bcb-pre'), span(rowPrefix).getAttribute('data-bcb-suf')], ['⚠', '🔥']);
   check('model: a prefix is not inserted as an element', rowPrefix.children[1].children.length, 1);
 
   /* ---- 6. selected rows keep BC's colour; markers step aside ------------- */
-  check('select: a selected row gets no cell background', rowSelected.children[1].style.backgroundColor, '');
+  check('select: a selected row gets no cell background', getComputedStyle(rowSelected.children[1]).backgroundColor, 'rgba(0, 0, 0, 0)');
   check('select: a selected row keeps its text colour', span(rowSelected).style.color, 'rgb(164, 38, 44)');
   check('select: a selected row keeps its flags (bold)', span(rowSelected).style.fontWeight, 'bold');
   var selRowStrike = document.createElement('tr');
@@ -195,12 +195,12 @@
   var live14 = liveRow(14, '~fg=#A4262C;bg=#FFF4CE;st=B~', '~fg=#107C10~');
   S.paintTable(liveTable, S.markerLayout(liveTable));
   var liveSpan = function (tr) { return tr.children[1].querySelector('span.stringcontrol-read'); };
-  check('live row 1: the cell background is set', live1.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+  check('live row 1: the cell background is set', getComputedStyle(live1.children[1]).backgroundColor, 'rgb(223, 246, 221)');
   check('live row 1: the row strikethrough is set', liveSpan(live1).style.textDecoration, 'line-through');
   check('live row 4: the cell underline is set (row background is the row style)', liveSpan(live4).style.textDecoration, 'underline');
   check('live row 5: the prefix and suffix are set', [liveSpan(live5).getAttribute('data-bcb-pre'), liveSpan(live5).getAttribute('data-bcb-suf')], ['⚠', '🔥']);
   check('live row 14: the cell text colour wins over the row text colour', liveSpan(live14).style.color, 'rgb(164, 38, 44)');
-  check('live row 14: the cell background is set', live14.children[1].style.backgroundColor, 'rgb(255, 244, 206)');
+  check('live row 14: the cell background is set', getComputedStyle(live14.children[1]).backgroundColor, 'rgb(255, 244, 206)');
   liveTable.remove();
 
   /* ---- any column, not only Amount: a Value companion styles Value ---- */
@@ -213,10 +213,10 @@
   S.paintTable(anyTable, S.markerLayout(anyTable));
   var anyCell = anyTable.querySelector('tbody tr').children[2];
   check('any column: the Value cell takes its colour', anyCell.querySelector('span').style.color, 'rgb(164, 38, 44)');
-  check('any column: the Value cell takes its background', anyCell.style.backgroundColor, 'rgb(253, 231, 233)');
+  check('any column: the Value cell takes its background', getComputedStyle(anyCell).backgroundColor, 'rgb(253, 231, 233)');
   check('any column: the Value cell takes its prefix', anyCell.querySelector('span').getAttribute('data-bcb-pre'), '⚠');
   anyTable.remove();
-  check('select: a selected row gets no row background', rowRowBgSelected.children[0].style.backgroundColor, '');
+  check('select: a selected row gets no row background', getComputedStyle(rowRowBgSelected.children[0]).backgroundColor, 'rgba(0, 0, 0, 0)');
   check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
 
   /* ---- 7. the contrast pass on the rows we saw (red on yellow, green) -------- */
@@ -227,7 +227,7 @@
   check('duplicate: no cell marker is matched', dupLayout ? dupLayout.cell : -1, -1);
   var dupPaint = dupLayout ? S.paintTable(gridDup, dupLayout) : null;
   check('duplicate: nothing is painted from a duplicate caption', dupPaint ? dupPaint.painted : 0, 0);
-  check('duplicate: the duplicate row keeps its cell untouched', dupRow.children[1].style.backgroundColor, '');
+  check('duplicate: the duplicate row keeps its cell untouched', getComputedStyle(dupRow.children[1]).backgroundColor, 'rgba(0, 0, 0, 0)');
   // A duplicate cell caption blocks only the cell marker: a row marker still applies.
   var mixed = document.createElement('table');
   mixed.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Amount">Amount</th><th abbr="Amount$CellStyle">Amount$CellStyle</th>' +
@@ -237,7 +237,7 @@
   document.body.appendChild(mixed);
   var mixedLayout = S.markerLayout(mixed);
   S.paintTable(mixed, mixedLayout);
-  check('duplicate + row: the row background still applies', mixed.querySelector('tbody tr').children[0].style.backgroundColor, 'rgb(255, 244, 206)');
+  check('duplicate + row: the row background still applies', getComputedStyle(mixed.querySelector('tbody tr').children[0]).backgroundColor, 'rgb(255, 244, 206)');
   check('duplicate + row: the duplicate cell marker still does not', mixed.querySelector('tbody tr').children[1].querySelector('span').style.color, '');
   mixed.remove();
 
@@ -283,15 +283,15 @@
     var r = addRow(body, 9, '10,00', '~bg=#DFF6DD~', '', false);
     // Styled before any timer: the observer repaints in the microtask after the change.
     Promise.resolve().then(function () {
-      check('watcher: a rebuilt row is styled before the next timer (no flash)', r.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+      check('watcher: a rebuilt row is styled before the next timer (no flash)', getComputedStyle(r.children[1]).backgroundColor, 'rgb(223, 246, 221)');
     });
     setTimeout(function () {
-      check('watcher: a rebuilt row is styled again', r.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+      check('watcher: a rebuilt row is styled again', getComputedStyle(r.children[1]).backgroundColor, 'rgb(223, 246, 221)');
       // A click inside the body re-runs the styling for the selection.
       r.setAttribute('aria-selected', 'true');
       body.dispatchEvent(new Event('click', { bubbles: true }));
       setTimeout(function () {
-        check('watcher: a selected row steps aside after a click', r.children[1].style.backgroundColor, '');
+        check('watcher: a selected row steps aside after a click', getComputedStyle(r.children[1]).backgroundColor, 'rgba(0, 0, 0, 0)');
         // Copy: after a copy event the clipboard gets the marker-free text.
         var written = null;
         var realClipboard = navigator.clipboard;
