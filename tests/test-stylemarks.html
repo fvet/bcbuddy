@@ -173,6 +173,34 @@
   check('contrast: a selected row flips unreadable text to black', whiteSel.children[1].querySelector('span').style.color, 'rgb(0, 0, 0)');
   whiteSel.remove();
   whiteUnsel.remove();
+
+  /* ---- the rows from the Style Test page, as the app sends them ---- */
+  var liveTable = document.createElement('table');
+  liveTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Amount">Amount</th><th abbr="Amount$CellStyle">Amount$CellStyle</th>' +
+    '<th abbr="Scenario">Scenario</th><th abbr="Row$RowStyle">Row$RowStyle</th></tr></thead><tbody></tbody>';
+  document.body.appendChild(liveTable);
+  var liveBody = liveTable.querySelector('tbody');
+  function liveRow(id, cellMarker, rowMarker) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('aria-selected', 'false');
+    tr.innerHTML = '<td>' + id + '</td><td><span class="stringcontrol-read">5,00</span></td><td>' + cellMarker +
+      '</td><td>x</td><td>' + rowMarker + '</td>';
+    liveBody.appendChild(tr);
+    return tr;
+  }
+  var live1 = liveRow(1, '~bg=#DFF6DD~', '~fg=#005A9E;st=S~');
+  var live4 = liveRow(4, '~st=U~', '~bg=#FFF4CE~');
+  var live5 = liveRow(5, '~pre=⚠;suf=🔥~', '~fg=#005A9E;st=S~');
+  var live14 = liveRow(14, '~fg=#A4262C;bg=#FFF4CE;st=B~', '~fg=#107C10~');
+  S.paintTable(liveTable, S.markerLayout(liveTable));
+  var liveSpan = function (tr) { return tr.children[1].querySelector('span.stringcontrol-read'); };
+  check('live row 1: the cell background is set', live1.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+  check('live row 1: the row strikethrough is set', liveSpan(live1).style.textDecoration, 'line-through');
+  check('live row 4: the cell underline is set (row background is the row style)', liveSpan(live4).style.textDecoration, 'underline');
+  check('live row 5: the prefix and suffix are set', [liveSpan(live5).getAttribute('data-bcb-pre'), liveSpan(live5).getAttribute('data-bcb-suf')], ['⚠', '🔥']);
+  check('live row 14: the cell text colour wins over the row text colour', liveSpan(live14).style.color, 'rgb(164, 38, 44)');
+  check('live row 14: the cell background is set', live14.children[1].style.backgroundColor, 'rgb(255, 244, 206)');
+  liveTable.remove();
   check('select: a selected row gets no row background', rowRowBgSelected.children[0].style.backgroundColor, '');
   check('select: an unselected row next to it is styled', span(rowMixed).style.color, 'rgb(164, 38, 44)');
 
