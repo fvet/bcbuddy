@@ -659,7 +659,7 @@ function assertOptions() {
   check('options: no Appearance heading above the colour row',
     first.querySelectorAll('[data-body] .rule__section')[1].firstElementChild.tagName, 'DIV');
   check('options: Colour heading sits on the label row',
-    first.querySelector('.field--colour > h4').getBoundingClientRect().top,
+    first.querySelector('.field--colour > h3').getBoundingClientRect().top,
     first.querySelector('[data-path="styleId"]').closest('.field').getBoundingClientRect().top);
   check('options: palette lines up with the selects',
     Math.round(first.querySelector('[data-palette]').getBoundingClientRect().top),
@@ -913,7 +913,7 @@ function assertOptions() {
     tokenLines[0].title, chrome.i18n.getMessage('tokensFooter'));
   check('options: the token line has no label', tokenLines[0].querySelector('.tokens__label'), null);
   check('options: no question marks left', styleOne.querySelectorAll('.hint').length, 0);
-  check('options: a style card has no section heading', styleOne.querySelectorAll('h4').length, 0);
+  check('options: a style card has no section heading', styleOne.querySelectorAll('h3').length, 0);
 
   // every part of a style is a row with a switch, folded while off
   var parts = styleOne.querySelectorAll('.option');
