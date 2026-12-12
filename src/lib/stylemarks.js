@@ -385,7 +385,10 @@
         win.clearTimeout(timer);
         timer = win.setTimeout(refresh, 0);
       };
-      var observer = new win.MutationObserver(schedule);
+      // A rebuilt row is styled before the browser paints it: the observer runs
+      // as a microtask right after BC's change (a timer would paint the rows
+      // first, which is the flash on a fast scroll). Once per BC change, not per row.
+      var observer = new win.MutationObserver(refresh);
       observer.observe(body, { childList: true });
       // One pass per click, after BC has moved the selection (the rebuild
       // observer covers the rest).

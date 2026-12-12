@@ -281,6 +281,10 @@
     // BC rebuilds the rows inside the same body: replace them and check the new rows are styled.
     while (body.firstChild) body.removeChild(body.firstChild);
     var r = addRow(body, 9, '10,00', '~bg=#DFF6DD~', '', false);
+    // Styled before any timer: the observer repaints in the microtask after the change.
+    Promise.resolve().then(function () {
+      check('watcher: a rebuilt row is styled before the next timer (no flash)', r.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
+    });
     setTimeout(function () {
       check('watcher: a rebuilt row is styled again', r.children[1].style.backgroundColor, 'rgb(223, 246, 221)');
       // A click inside the body re-runs the styling for the selection.
