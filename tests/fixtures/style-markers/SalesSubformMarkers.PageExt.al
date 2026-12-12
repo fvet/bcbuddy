@@ -1,0 +1,61 @@
+// Sample for the style markers feature (beta, not documented for users).
+//
+// An AL app adds a companion column next to the column it colours. The
+// companion's text is the marker; BC Buddy reads that text in the browser,
+// colours the source column and hides the companion. The app does not need
+// any BC Buddy code or settings.
+//
+// Naming (the browser finds the columns by their captions):
+//   - The companion caption is '<Column>$CellStyle' (one cell) or
+//     '$RowStyle' (the whole row), locked so translation cannot change it.
+//   - Use each caption once per page. Two identical captions on one grid are
+//     skipped by BC Buddy (fail closed): no colour from either.
+//   - Keep the companion next to its column, so it can be seen in the grid.
+//
+// Marker grammar (anything else gets no styling):
+//   ~key=value;key=value~
+//   fg=<colour>, bg=<colour>   #RRGGBB, or a CSS colour name (red, green, ...)
+//   st=<flags>                 any of B (bold), I (italic), U (underline),
+//                              S (strikethrough)
+//   pre=<emoji>, suf=<emoji>   one emoji, at most 4 characters
+//   tip=T1                     a fixed tooltip text chosen by BC Buddy
+//
+// Examples of markers this page sends:
+//   ~fg=#A4262C~                  dark red text
+//   ~bg=#DFF6DD~                  light green background
+//   ~fg=#A4262C;bg=#FFF4CE;st=B~  red bold text on light amber
+//   ~pre=⚠;suf=🔥~                warning before, fire after
+//
+// Rules BC Buddy applies (the app does not need to do anything for them):
+//   - A marker sets only the properties it names; the rest stays BC's own.
+//   - A selected row keeps BC's selection colour.
+//   - Text below 4.5:1 contrast on its background becomes black or white.
+//
+// The companion columns are visible in AL. BC Buddy collapses them to zero
+// width when the switch is on; without it they show their marker text.
+
+pageextension 50120 "Style Markers Sample" extends "Sales Order Subform"
+{
+    layout
+    {
+        addafter("Line Amount")
+        {
+            // The marker for Line Amount: red under 10, green up to 100, bold above.
+            field(LineAmountCellStyle; LineAmountMarker(Rec."Line Amount"))
+            {
+                ApplicationArea = All;
+                Caption = 'Line Amount$CellStyle', Locked = true;
+                Editable = false;
+            }
+        }
+    }
+
+    local procedure LineAmountMarker(Value: Decimal): Text
+    begin
+        if Value < 10 then
+            exit('~fg=#A4262C~');
+        if Value <= 100 then
+            exit('~bg=#DFF6DD~');
+        exit('~st=B~');
+    end;
+}
