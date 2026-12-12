@@ -391,11 +391,14 @@
     var clicksBC = BCBuddy.maximizeOn(settings) || BCBuddy.pinActionBarOn(settings) ||
       BCBuddy.hideFactBoxOn(settings);
     var colours = BCBuddy.environmentsOn(settings) && effectiveRules(settings).length > 0;
-    if (!colours && !clicksBC) return false;
+    // Style markers look for their grids on each pass, so they need the loop
+    // awake too (only while the switch is on).
+    var marks = BCBuddy.styleMarksOn(settings) && BCBuddy.webClientOn(settings);
+    if (!colours && !clicksBC && !marks) return false;
     if (rule) return true;
     if (state.ctx && state.ctx.isbc) return true;
     if (state.bcSeen) return true;
-    if (clicksBC && state.webClient) return true;
+    if ((clicksBC || marks) && state.webClient) return true;
     return false;
   }
 
@@ -995,9 +998,15 @@
   function applyStyleMarks() {
     var want = BCBuddy.styleMarksOn(state.settings) && BCBuddy.webClientOn(state.settings) &&
       state.webClient;
-    if (want === !!state.styleMarks) return;
-    if (state.styleMarks) state.styleMarks.detach();
-    state.styleMarks = want ? BCBuddy.StyleMarks.attach(document) : null;
+    if (!want) {
+      if (state.styleMarks) state.styleMarks.detach();
+      state.styleMarks = null;
+      return;
+    }
+    // Attach once, then look again on each pass: a grid BC draws later is
+    // found here (the header read is the only cost while nothing has changed).
+    if (!state.styleMarks) state.styleMarks = BCBuddy.StyleMarks.attach(document);
+    else state.styleMarks.scan();
   }
 
   /* ------------------------------------------------------------- language */

@@ -362,11 +362,25 @@
       watched.push({ body: body, observer: observer });
     }
 
-    refresh();
-    tablesWithMarkers().forEach(watch);
+    var seen = [];
+
+    // Called on each pass of the shared loop: when the marker tables are the
+    // same as last time, it stops after one header-free comparison.
+    function scan() {
+      var tables = tablesWithMarkers();
+      var same = tables.length === seen.length && tables.every(function (t, i) { return t === seen[i]; });
+      if (same) return;
+      seen = tables;
+      refresh();
+      tables.forEach(watch);
+    }
+
+    scan();
 
     return {
+      scan: scan,
       detach: function () {
+        seen = [];
         watched.forEach(function (w) {
           w.observer.disconnect();
           delete w.body.__bcbStyleMarks;
