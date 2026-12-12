@@ -164,6 +164,8 @@
   "highlightRowDesc": { "message": "Een lichte tint op de regel waarop je staat in verkoopregels en dagboeken." },
   "stripeRowsToggle": { "message": "Gestreepte rijen" },
   "stripeRowsDesc": { "message": "Om de andere rij krijgt een lichtgrijze tint, zodat je op de juiste regel blijft." },
+  "styleMarksToggle": { "message": "Stijlmarkeringen" },
+  "styleMarksDesc": { "message": "Kleuren, symbolen en emoji die een AL-app met zijn gegevens meestuurt, op de pagina's die ze bevatten." },
   "noAnimationsToggle": { "message": "Animaties uitschakelen" },
   "resizePanesToggle": { "message": "Breedte van deelvensters" },
   "resizePanesDesc": { "message": "Sleep de rand van Help, Copilot of Pagina-inspectie om ze breder te maken." },

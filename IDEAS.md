@@ -69,3 +69,21 @@ are on it"); the panel shows it at the top before anyone starts typing, so the
 helpdesk does not get the same ticket fifty times. Plain text through
 `normalize()`, locked like the other Help & feedback fields, with an optional
 end date so it does not linger.
+
+## Tag chips for text columns (style markers, parked)
+
+A text column such as "A; B" shown as chips in the style of Azure DevOps
+tags: a `$CellStyle` companion with the bare word `tags` on the column before
+it. The first version (on the `FVE/style-marks` branch) works: chips in view
+and in edit mode, the cell being typed in keeps its text, and copy keeps the
+value as typed.
+
+Parked, not in the release, because the look is not there yet:
+
+- Chips do not wrap; a long tag list is cut at the cell edge, while DevOps
+  wraps onto a second line. Wrapping needs taller rows.
+- The chip size and colours are a first guess at the DevOps look; they still
+  need a pass against the real screen in both themes.
+- The separators are `,`, `;` and `|`. Confirm the list before shipping.
+
+Needs: the look settled, wrapping decided, a test for dark mode.

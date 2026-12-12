@@ -1176,8 +1176,11 @@ function assertWebClient() {
   check('web client: factbox switch is off by default', factBox.checked, false);
   check('web client: factbox sits with the switches that start off, above the bell',
     factBox.closest('.setting').nextElementSibling.contains(document.getElementById('hideNotificationsEnabled')), true);
-  check('web client: the bell sits above animations',
+  check('web client: the bell sits above the style markers switch',
     document.getElementById('hideNotificationsEnabled').closest('.setting').nextElementSibling
+      .contains(document.getElementById('styleMarksEnabled')), true);
+  check('web client: the style markers switch sits above animations (animations stays last)',
+    document.getElementById('styleMarksEnabled').closest('.setting').nextElementSibling
       .contains(document.getElementById('noAnimationsEnabled')), true);
   check('web client: striped rows sits with the switches that start off',
     stripes.closest('.setting').nextElementSibling.contains(factBox), true);

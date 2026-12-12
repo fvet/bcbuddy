@@ -317,6 +317,7 @@ label.setting { cursor: pointer; }
 .setting__icon--stripe-rows { --icon: url(../../icons/settings/stripe-rows.svg); }
 .setting__icon--hide-fact-box { --icon: url(../../icons/settings/hide-fact-box.svg); }
 .setting__icon--no-animations { --icon: url(../../icons/settings/no-animations.svg); }
+.setting__icon--style-marks { --icon: url(../../icons/settings/style-marks.svg); }
 .setting__text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .setting__name { font-weight: 600; }
 .setting__desc { font-size: 12.5px; color: var(--muted); }
