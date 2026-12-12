@@ -217,7 +217,10 @@
       var chip = doc.createElement('span');
       chip.textContent = tag;
       // Neutral chips: no colour per tag.
-      chip.style.cssText = 'padding:0 7px;border-radius:10px;font-size:12px;line-height:16px;white-space:nowrap;color:#201F1E;background:#EDEBE9';
+      // A fixed pill, so view and edit mode draw the same shape (the cell's own
+      // height in edit mode must not stretch it).
+      chip.style.cssText = 'display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:18px;margin:0;' +
+        'padding:0 8px;border-radius:9px;font-size:12px;line-height:16px;white-space:nowrap;color:#201F1E;background:#EDEBE9';
       box.appendChild(chip);
     });
     cell.appendChild(box);
