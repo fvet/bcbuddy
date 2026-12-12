@@ -217,10 +217,10 @@
       var chip = doc.createElement('span');
       chip.textContent = tag;
       // Neutral chips: no colour per tag.
-      // A fixed pill, so view and edit mode draw the same shape (the cell's own
-      // height in edit mode must not stretch it).
-      chip.style.cssText = 'display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:18px;margin:0;' +
-        'padding:0 8px;border-radius:9px;font-size:12px;line-height:16px;white-space:nowrap;color:#201F1E;background:#EDEBE9';
+      // Azure DevOps look: a uniform blue-grey pill with white text. A fixed
+      // height, so view and edit mode draw the same shape.
+      chip.style.cssText = 'display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:20px;margin:0;' +
+        'padding:0 10px;border-radius:10px;font-size:12px;line-height:16px;white-space:nowrap;color:#FFFFFF;background:#3B5A8A';
       box.appendChild(chip);
     });
     cell.appendChild(box);
