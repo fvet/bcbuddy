@@ -215,14 +215,17 @@
     var stepped = 0;
     for (i = 0; i < todo.length; i++) {
       var item = todo[i];
-      if (isSelected(item.row)) { stepped++; continue; }
+      // A selected row keeps its text colour and flags; only its backgrounds
+      // step aside, so BC's selection colour shows.
+      var selected = isSelected(item.row);
+      if (selected) stepped++;
       var did = false;
       var c;
       // The row style: background, text colour and strikethrough reach every cell.
       if (item.rowStyle.ok && (item.rowStyle.bg || item.rowStyle.fg || item.rowStyle.st)) {
         for (c = 0; c < item.row.children.length; c++) {
           var rowCell = item.row.children[c];
-          if (item.rowStyle.bg) rowCell.style.setProperty('background-color', item.rowStyle.bg, 'important');
+          if (item.rowStyle.bg && !selected) rowCell.style.setProperty('background-color', item.rowStyle.bg, 'important');
           var rowSpans = rowCell.querySelectorAll('span.stringcontrol-read');
           for (var rs = 0; rs < rowSpans.length; rs++) {
             if (item.rowStyle.fg) rowSpans[rs].style.setProperty('color', item.rowStyle.fg, 'important');
@@ -247,10 +250,10 @@
           if (cell.pre) span.setAttribute('data-bcb-pre', cell.pre);
           if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
         }
-        if (cell.bg) amount.style.setProperty('background-color', cell.bg, 'important');
+        if (cell.bg && !selected) amount.style.setProperty('background-color', cell.bg, 'important');
         did = true;
       }
-      if (did) painted++;
+      if (did && !selected) painted++;
     }
     contrastPass(table, todo);
     return { painted: painted, stepped: stepped };
