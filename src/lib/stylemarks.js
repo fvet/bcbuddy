@@ -366,11 +366,19 @@
 
     // Called on each pass of the shared loop: when the marker tables are the
     // same as last time, it stops after one header-free comparison.
+    // The signature is the table, its body and the body's row count: BC may
+    // fill an empty body, or replace it, without replacing the table.
     function scan() {
       var tables = tablesWithMarkers();
-      var same = tables.length === seen.length && tables.every(function (t, i) { return t === seen[i]; });
+      var sig = tables.map(function (t) {
+        var body = t.querySelector('tbody');
+        return { table: t, body: body, rows: body ? body.children.length : 0 };
+      });
+      var same = sig.length === seen.length && sig.every(function (s, i) {
+        return s.table === seen[i].table && s.body === seen[i].body && s.rows === seen[i].rows;
+      });
       if (same) return;
-      seen = tables;
+      seen = sig;
       refresh();
       tables.forEach(watch);
     }
