@@ -218,6 +218,57 @@
   check('hover: the marker rule is left off a hovered cell', (document.getElementById('bcb-stylemarks-bg') || {}).textContent.indexOf(':not(:hover)') >= 0, true);
   anyTable.remove();
 
+  /* ---- the row being edited: BC shows the value as an input ----------- */
+  var editTable = document.createElement('table');
+  editTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Value">Value</th><th abbr="Value$CellStyle">Value$CellStyle</th>' +
+    '<th abbr="Row$RowStyle">Row$RowStyle</th></tr></thead>' +
+    '<tbody><tr aria-selected="true"><td>1</td><td><input class="stringcontrol-edit" value="140,00"></td>' +
+    '<td>~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥~</td><td></td></tr></tbody>';
+  document.body.appendChild(editTable);
+  S.paintTable(editTable, S.markerLayout(editTable));
+  var editCell = editTable.querySelector('tbody tr').children[1];
+  var editInput = editCell.querySelector('input');
+  check('edit: the input takes the text colour and flags', [editInput.style.color, editInput.style.fontWeight], ['rgb(164, 38, 44)', 'bold']);
+  check('edit: the cell carries the prefix and suffix', [editCell.getAttribute('data-bcb-edit-pre'), editCell.getAttribute('data-bcb-edit-suf')], ['⚠', '🔥']);
+  check('edit: the selected row gets no background', editCell.getAttribute('data-bcb-bg'), null);
+  // A number is aligned right: the prefix sits against it, not at the far edge.
+  editInput.style.textAlign = 'right';
+  editCell.style.width = '300px';
+  editInput.style.width = '280px';
+  S.paintTable(editTable, S.markerLayout(editTable));
+  var preRight = parseFloat(editCell.style.getPropertyValue('--bcb-pre-right'));
+  truthy('edit: a right-aligned value has its prefix beside the text', editCell.style.getPropertyValue('--bcb-pre-left') === 'auto' && preRight > 20 && preRight < 150);
+  var shortRight = preRight;
+  var sufRight = parseFloat(editCell.style.getPropertyValue('--bcb-suf-right'));
+  var sufPad = parseFloat(editCell.style.getPropertyValue('--bcb-suf-pad'));
+  truthy('edit: the suffix ends at the input padding and the input makes room for it', sufRight > 0 && sufPad > 10 && editCell.hasAttribute('data-bcb-suf-pad'));
+  editInput.value = '1.234.567,00';
+  S.paintTable(editTable, S.markerLayout(editTable));
+  truthy('edit: and the prefix moves along with a longer value', parseFloat(editCell.style.getPropertyValue('--bcb-pre-right')) > shortRight);
+  editInput.style.textAlign = 'left';
+  S.paintTable(editTable, S.markerLayout(editTable));
+  truthy('edit: a left-aligned value keeps the prefix at the start and the suffix after the text',
+    editCell.style.getPropertyValue('--bcb-pre-right') === '' && parseFloat(editCell.style.getPropertyValue('--bcb-suf-left')) > 20 &&
+    editCell.hasAttribute('data-bcb-pre-pad'));
+  // The field with the focus is left as BC draws it.
+  editInput.focus();
+  S.paintTable(editTable, S.markerLayout(editTable));
+  check('focus: the field you type in gets no colour, flags or emoji',
+    [editInput.style.color, editInput.style.fontWeight, editCell.hasAttribute('data-bcb-edit-pre'), editCell.hasAttribute('data-bcb-edit-suf')],
+    ['', '', false, false]);
+  editInput.blur();
+  S.paintTable(editTable, S.markerLayout(editTable));
+  check('focus: and gets them back when the focus moves on',
+    [editInput.style.color, editCell.getAttribute('data-bcb-edit-pre')], ['rgb(164, 38, 44)', '⚠']);
+  // BC puts the text back when you leave the row: the cell marks go.
+  editCell.innerHTML = '<span class="stringcontrol-read">140,00</span>';
+  S.paintTable(editTable, S.markerLayout(editTable));
+  check('edit: leaving the row clears the cell marks', editCell.hasAttribute('data-bcb-edit-pre'), false);
+  check('edit: and the positions', editCell.style.getPropertyValue('--bcb-suf-left') + editCell.style.getPropertyValue('--bcb-mark-size'), '');
+  check('edit: and the input padding', editCell.hasAttribute('data-bcb-suf-pad') || editCell.hasAttribute('data-bcb-pre-pad'), false);
+  check('edit: and the text carries the prefix again', editCell.querySelector('span').getAttribute('data-bcb-pre'), '⚠');
+  editTable.remove();
+
   /* ---- a BC cell with its own transparent rule (the action-menu cell) keeps the marker ---- */
   var ownStyle = document.createElement('style');
   ownStyle.textContent = '.bcb-test-own-clear { background-color: transparent !important; }';
@@ -322,10 +373,20 @@
           copyWatch.detach();
           watcher.detach();
 
+          // Switched off: an event in a grid that is still open paints nothing.
+          body.dispatchEvent(new Event('click', { bubbles: true }));
+          body.dispatchEvent(new Event('focusin', { bubbles: true }));
+          body.dispatchEvent(new Event('keyup', { bubbles: true }));
+          setTimeout(function () {
+          check('detach: a click, key or focus afterwards styles nothing again',
+            [!!document.getElementById('bcb-stylemarks-collapse'), r.children[1].querySelector('span').style.color, r.children[1].hasAttribute('data-bcb-bg')],
+            [false, '', false]);
+
           var failed = results.filter(function (line) { return line.indexOf('FAIL') === 0; });
           document.getElementById('results').textContent =
             results.join('\n') + '\n\nTOTAL: ' + results.length + ' checks, ' + failed.length + ' failed.';
           document.title = failed.length ? 'FAILED' : 'ALL PASS';
+          }, 250);
         }, 50);
       }, 250);
     }, 100);
