@@ -373,10 +373,20 @@
           copyWatch.detach();
           watcher.detach();
 
+          // Switched off: an event in a grid that is still open paints nothing.
+          body.dispatchEvent(new Event('click', { bubbles: true }));
+          body.dispatchEvent(new Event('focusin', { bubbles: true }));
+          body.dispatchEvent(new Event('keyup', { bubbles: true }));
+          setTimeout(function () {
+          check('detach: a click, key or focus afterwards styles nothing again',
+            [!!document.getElementById('bcb-stylemarks-collapse'), r.children[1].querySelector('span').style.color, r.children[1].hasAttribute('data-bcb-bg')],
+            [false, '', false]);
+
           var failed = results.filter(function (line) { return line.indexOf('FAIL') === 0; });
           document.getElementById('results').textContent =
             results.join('\n') + '\n\nTOTAL: ' + results.length + ' checks, ' + failed.length + ' failed.';
           document.title = failed.length ? 'FAILED' : 'ALL PASS';
+          }, 250);
         }, 50);
       }, 250);
     }, 100);

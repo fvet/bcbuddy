@@ -479,6 +479,8 @@
     var win = doc.defaultView || window;
     var watched = [];
     var styleEl = null;
+    // Set on switch-off: a frame or timer still pending must not paint again.
+    var detached = false;
 
     function tablesWithMarkers() {
       return Array.prototype.filter.call(doc.querySelectorAll('table'), function (t) {
@@ -487,6 +489,7 @@
     }
 
     function refresh() {
+      if (detached) return;
       var tables = tablesWithMarkers();
       tables.forEach(function (t, n) { t.setAttribute('data-bcb-marks', String(n)); });
       var css = collapseCss(tables);
@@ -526,11 +529,10 @@
       // paints: BC's new selection never shows without the markers (no flash).
       // The timer is a safety net for a selection BC sets a little later; a
       // second pass that finds the same state changes nothing on screen.
-      body.addEventListener('click', function () {
+      var onClick = function () {
         win.requestAnimationFrame(refresh);
         win.setTimeout(refresh, 120);
-      }, true);
-      body.addEventListener('keyup', schedule, true);
+      };
       // BC swaps a cell's text for an input (and back) inside the row, which the
       // childList observer on the body does not see. The focus that follows
       // does: one pass per field entered, before the next paint.
@@ -539,11 +541,11 @@
         win.cancelAnimationFrame(frame);
         frame = win.requestAnimationFrame(refresh);
       };
-      body.addEventListener('focusin', onFocus, true);
-      // Focus that leaves the grid: the field it left gets its styling back.
-      body.addEventListener('focusout', onFocus, true);
+      // focusout: focus that leaves the grid gives the field its styling back.
+      var listeners = [['click', onClick], ['keyup', schedule], ['focusin', onFocus], ['focusout', onFocus]];
+      listeners.forEach(function (l) { body.addEventListener(l[0], l[1], true); });
       body.__bcbStyleMarks = observer;
-      watched.push({ body: body, observer: observer });
+      watched.push({ body: body, observer: observer, listeners: listeners });
     }
 
     var seen = [];
@@ -593,10 +595,12 @@
     return {
       scan: scan,
       detach: function () {
+        detached = true;
         win.removeEventListener('copy', onCopy, true);
         seen = [];
         watched.forEach(function (w) {
           w.observer.disconnect();
+          w.listeners.forEach(function (l) { w.body.removeEventListener(l[0], l[1], true); });
           delete w.body.__bcbStyleMarks;
         });
         watched = [];
