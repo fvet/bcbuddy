@@ -18,6 +18,11 @@
 //
 // Rules (match the tests in tests/test-stylemarks.html):
 //   - A marker sets only the properties it names; the rest is BC's own style.
+//   - In the row you are editing BC shows a value as an input: it takes the
+//     same styling, with the emoji on its cell, placed next to the input's
+//     text where the other rows have it.
+//   - The field that has the focus gets no marker styling at all: it is what
+//     you are typing in. It gets it back when the focus moves on.
 //   - A selected row (aria-selected="true") keeps BC's selection colour: its
 //     markers step aside, the text colour and flags stay.
 //   - Text that falls below WCAG AA contrast (4.5:1) on its background becomes
@@ -27,7 +32,8 @@
 //   - No marker columns on the grid: nothing happens at all.
 //
 // Cost: the header is read once per grid render and the rows once per change
-// to the body (childList on the tbody, and clicks or key presses inside it).
+// to the body (childList on the tbody, and clicks, key presses or a focus
+// move inside it).
 // There is no subtree observer and no listener on the document. Only tables
 // that carry a marker caption are touched.
 
@@ -156,6 +162,15 @@
     return th.getAttribute('abbr') || th.textContent.trim();
   }
 
+  // A cell's value: BC shows it as text, or, for an editable field of the row
+  // you are on, as an input. Both carry the styling.
+  var VALUE_SEL = 'span.stringcontrol-read, input.stringcontrol-edit';
+
+  function markerText(cell) {
+    var input = cell.querySelector('input.stringcontrol-edit');
+    return input ? input.value : cell.textContent;
+  }
+
   function isSelected(row) {
     return row.getAttribute('aria-selected') === 'true';
   }
@@ -188,6 +203,68 @@
     };
   }
 
+
+  /* ------------------------------------------------ emoji beside an input
+   * An input cannot hold its emoji, so the cell does, and it must end up where
+   * the other rows have it: against the text, inside BC's own padding. The
+   * text and the emoji are measured, and the input is padded by the room a
+   * suffix (or, left aligned, a prefix) takes. Only inputs with an emoji are
+   * measured (the row being edited). All reads first, then the writes; the
+   * values written are numbers of pixels.
+   */
+  var PLACE_PROPS = ['--bcb-pre-left', '--bcb-pre-right', '--bcb-suf-left', '--bcb-suf-right',
+    '--bcb-pre-pad', '--bcb-suf-pad', '--bcb-mark-size'];
+
+  function placeMarks(doc, edits) {
+    var win = doc.defaultView || window;
+    var measured = edits.map(function (e) {
+      // Read while the input still has BC's own padding (clearRow ran first).
+      var cs = win.getComputedStyle(e.input);
+      var ctx = doc.__bcbCtx || (doc.__bcbCtx = doc.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      var cell = e.cell.getBoundingClientRect();
+      var box = e.input.getBoundingClientRect();
+      var gap = ctx.measureText(' ').width;
+      return {
+        cell: e.cell,
+        size: cs.fontSize,
+        atRight: cs.textAlign === 'right' || cs.textAlign === 'end',
+        text: ctx.measureText(e.input.value).width,
+        gap: gap,
+        pre: e.pre ? ctx.measureText(e.pre).width + gap : 0,
+        suf: e.suf ? ctx.measureText(e.suf).width + gap : 0,
+        width: cell.width,
+        padLeft: parseFloat(cs.paddingLeft) || 0,
+        padRight: parseFloat(cs.paddingRight) || 0,
+        // From the cell's edge to where the input's padding starts.
+        edgeLeft: box.left - cell.left + (parseFloat(cs.borderLeftWidth) || 0),
+        edgeRight: cell.right - box.right + (parseFloat(cs.borderRightWidth) || 0)
+      };
+    });
+    measured.forEach(function (m) {
+      // Never outside the cell, also when the value is wider than the box.
+      function px(n) { return Math.round(Math.max(0, Math.min(n, m.width - 20)) * 10) / 10 + 'px'; }
+      var style = m.cell.style;
+      style.setProperty('--bcb-mark-size', m.size);
+      if (m.suf) {
+        style.setProperty('--bcb-suf-pad', px(m.padRight + m.suf));
+        m.cell.setAttribute('data-bcb-suf-pad', '');
+      }
+      if (m.atRight) {
+        style.setProperty('--bcb-suf-right', px(m.edgeRight + m.padRight));
+        style.setProperty('--bcb-pre-left', 'auto');
+        style.setProperty('--bcb-pre-right', px(m.edgeRight + m.padRight + m.suf + m.text + m.gap));
+      } else {
+        style.setProperty('--bcb-pre-left', px(m.edgeLeft + m.padLeft));
+        style.setProperty('--bcb-suf-left', px(m.edgeLeft + m.padLeft + m.pre + m.text + m.gap));
+        style.setProperty('--bcb-suf-right', 'auto');
+        if (m.pre) {
+          style.setProperty('--bcb-pre-pad', px(m.padLeft + m.pre));
+          m.cell.setAttribute('data-bcb-pre-pad', '');
+        }
+      }
+    });
+  }
 
   /* ------------------------------------------------- backgrounds, hover-aware
    * A marker background is a custom property read by one stylesheet rule. The
@@ -222,7 +299,12 @@
     for (var c = 0; c < row.children.length; c++) {
       var cell = row.children[c];
       clearBg(cell);
-      var spans = cell.querySelectorAll('span.stringcontrol-read');
+      cell.removeAttribute('data-bcb-edit-pre');
+      cell.removeAttribute('data-bcb-edit-suf');
+      cell.removeAttribute('data-bcb-pre-pad');
+      cell.removeAttribute('data-bcb-suf-pad');
+      for (var p = 0; p < PLACE_PROPS.length; p++) cell.style.removeProperty(PLACE_PROPS[p]);
+      var spans = cell.querySelectorAll(VALUE_SEL);
       for (var s = 0; s < spans.length; s++) {
         spans[s].style.removeProperty('display');
         spans[s].style.removeProperty('color');
@@ -251,14 +333,16 @@
       todo.push({
         row: row,
         cells: layout.cellPairs.map(function (pair) {
-          return { source: pair.source, marker: parse(row.children[pair.companion].textContent) };
+          return { source: pair.source, marker: parse(markerText(row.children[pair.companion])) };
         }),
-        rowStyle: layout.row >= 0 ? parse(row.children[layout.row].textContent) : { ok: false }
+        rowStyle: layout.row >= 0 ? parse(markerText(row.children[layout.row])) : { ok: false }
       });
     }
     for (i = 0; i < todo.length; i++) clearRow(todo[i].row);
     var painted = 0;
     var stepped = 0;
+    var edits = [];
+    var focused = doc.activeElement;
     for (i = 0; i < todo.length; i++) {
       var item = todo[i];
       // A selected row keeps its text colour and flags; only its backgrounds
@@ -272,8 +356,9 @@
         for (c = 0; c < item.row.children.length; c++) {
           var rowCell = item.row.children[c];
           if (item.rowStyle.bg && !selected) setBg(rowCell, item.rowStyle.bg);
-          var rowSpans = rowCell.querySelectorAll('span.stringcontrol-read');
+          var rowSpans = rowCell.querySelectorAll(VALUE_SEL);
           for (var rs = 0; rs < rowSpans.length; rs++) {
+            if (rowSpans[rs] === focused) continue;
             if (item.rowStyle.fg) rowSpans[rs].style.setProperty('color', item.rowStyle.fg, 'important');
             if (item.rowStyle.st.indexOf('S') >= 0) rowSpans[rs].style.setProperty('text-decoration', 'line-through', 'important');
           }
@@ -284,9 +369,9 @@
       for (var k = 0; k < item.cells.length; k++) {
         if (!item.cells[k].marker.ok) continue;
         var target = item.row.children[item.cells[k].source];
-        var span = target.querySelector('span.stringcontrol-read');
+        var span = target.querySelector(VALUE_SEL);
         var cell = item.cells[k].marker;
-        if (span) {
+        if (span && span !== focused) {
           if (cell.fg) span.style.setProperty('color', cell.fg, 'important');
           if (cell.st) {
             span.style.setProperty('font-weight', cell.st.indexOf('B') >= 0 ? 'bold' : 'normal', 'important');
@@ -294,8 +379,12 @@
             var deco = cell.st.indexOf('U') >= 0 ? 'underline' : (cell.st.indexOf('S') >= 0 ? 'line-through' : 'none');
             span.style.setProperty('text-decoration', deco, 'important');
           }
-          if (cell.pre) span.setAttribute('data-bcb-pre', cell.pre);
-          if (cell.suf) span.setAttribute('data-bcb-suf', cell.suf);
+          // An input has no ::before or ::after, so its cell carries the emoji.
+          var editing = span.tagName === 'INPUT';
+          var host = editing ? target : span;
+          if (cell.pre) host.setAttribute(editing ? 'data-bcb-edit-pre' : 'data-bcb-pre', cell.pre);
+          if (cell.suf) host.setAttribute(editing ? 'data-bcb-edit-suf' : 'data-bcb-suf', cell.suf);
+          if (editing && (cell.pre || cell.suf)) edits.push({ cell: target, input: span, pre: cell.pre, suf: cell.suf });
         }
         if (cell.bg && !selected) setBg(target, cell.bg);
         did = true;
@@ -303,6 +392,7 @@
       if (did && !selected) painted++;
     }
     contrastPass(table, todo);
+    placeMarks(doc, edits);
     return { painted: painted, stepped: stepped };
   }
 
@@ -337,8 +427,9 @@
       if (!isSelected(row)) continue;
       for (var c = 0; c < row.children.length; c++) {
         var cell = row.children[c];
-        var spans = cell.querySelectorAll('span.stringcontrol-read');
+        var spans = cell.querySelectorAll(VALUE_SEL);
         for (var s = 0; s < spans.length; s++) {
+          if (spans[s] === doc.activeElement) continue;
           var fg = rgbOf(doc, win.getComputedStyle(spans[s]).color);
           var backdrop = backdropOf(cell, win);
           if (contrast(fg, backdrop) < MIN_CONTRAST) {
@@ -364,7 +455,16 @@
       ? rules.join(',\n') + ' { width: 0 !important; min-width: 0 !important; max-width: 0 !important;' +
         ' padding: 0 !important; border: 0 !important; overflow: hidden !important; }\n' +
         'span.stringcontrol-read[data-bcb-pre]::before { content: attr(data-bcb-pre) " "; }\n' +
-        'span.stringcontrol-read[data-bcb-suf]::after { content: " " attr(data-bcb-suf); }'
+        'span.stringcontrol-read[data-bcb-suf]::after { content: " " attr(data-bcb-suf); }\n' +
+        // The row being edited: the emoji lies over the input, which keeps its
+        // size; placeMarks moves it next to the text.
+        'td[data-bcb-edit-pre], td[data-bcb-edit-suf] { position: relative; }\n' +
+        'td[data-bcb-edit-pre]::before, td[data-bcb-edit-suf]::after { position: absolute; top: 50%;' +
+        ' transform: translateY(-50%); pointer-events: none; font-size: var(--bcb-mark-size, inherit); }\n' +
+        'td[data-bcb-edit-pre]::before { content: attr(data-bcb-edit-pre); left: var(--bcb-pre-left, 4px); right: var(--bcb-pre-right, auto); }\n' +
+        'td[data-bcb-edit-suf]::after { content: attr(data-bcb-edit-suf); left: var(--bcb-suf-left, auto); right: var(--bcb-suf-right, 4px); }\n' +
+        'td[data-bcb-pre-pad] input.stringcontrol-edit { padding-left: var(--bcb-pre-pad) !important; }\n' +
+        'td[data-bcb-suf-pad] input.stringcontrol-edit { padding-right: var(--bcb-suf-pad) !important; }'
       : '';
   }
 
@@ -431,6 +531,17 @@
         win.setTimeout(refresh, 120);
       }, true);
       body.addEventListener('keyup', schedule, true);
+      // BC swaps a cell's text for an input (and back) inside the row, which the
+      // childList observer on the body does not see. The focus that follows
+      // does: one pass per field entered, before the next paint.
+      var frame = 0;
+      var onFocus = function () {
+        win.cancelAnimationFrame(frame);
+        frame = win.requestAnimationFrame(refresh);
+      };
+      body.addEventListener('focusin', onFocus, true);
+      // Focus that leaves the grid: the field it left gets its styling back.
+      body.addEventListener('focusout', onFocus, true);
       body.__bcbStyleMarks = observer;
       watched.push({ body: body, observer: observer });
     }
