@@ -443,16 +443,24 @@
   /** Hides the marker columns (their text stays in the DOM); scoped to tagged tables. */
   function collapseCss(tables) {
     var rules = [];
+    var captions = [];
     tables.forEach(function (t, n) {
       var layout = markerLayout(t);
       if (!layout) return;
+      // BC gives each header caption an inline min-width worked out while the
+      // marker columns still had their width. Collapsing them afterwards
+      // leaves those minimums too wide, and a right-aligned caption (a number
+      // column) then sticks out past its cell and sits off its values. Without
+      // a minimum the caption is as wide as BC makes it with nothing to hide.
+      captions.push('table[data-bcb-marks="' + n + '"] thead th > div.columncaption');
       layout.markers.forEach(function (idx) {
         rules.push('table[data-bcb-marks="' + n + '"] thead th:nth-child(' + (idx + 1) + '),' +
           'table[data-bcb-marks="' + n + '"] tbody td:nth-child(' + (idx + 1) + ')');
       });
     });
     return rules.length
-      ? rules.join(',\n') + ' { width: 0 !important; min-width: 0 !important; max-width: 0 !important;' +
+      ? captions.join(',\n') + ' { min-width: 0 !important; }\n' +
+        rules.join(',\n') + ' { width: 0 !important; min-width: 0 !important; max-width: 0 !important;' +
         ' padding: 0 !important; border: 0 !important; overflow: hidden !important; }\n' +
         'span.stringcontrol-read[data-bcb-pre]::before { content: attr(data-bcb-pre) " "; }\n' +
         'span.stringcontrol-read[data-bcb-suf]::after { content: " " attr(data-bcb-suf); }\n' +

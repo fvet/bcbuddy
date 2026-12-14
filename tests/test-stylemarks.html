@@ -327,6 +327,8 @@
   // And the marker document: detach removes what attach added.
   var markWatch = S.attach(document);
   check('attach: the collapse style is added on a page with markers', !!document.getElementById('bcb-stylemarks-collapse'), true);
+  check('attach: header captions get no minimum width, so none sticks out of its column',
+    /thead th > div\.columncaption\s*\{ min-width: 0 !important; \}/.test(document.getElementById('bcb-stylemarks-collapse').textContent), true);
   markWatch.detach();
   check('detach: the collapse style is removed again', !!document.getElementById('bcb-stylemarks-collapse'), false);
 
