@@ -370,7 +370,8 @@
       if (selected) stepped++;
       var did = false;
       var c;
-      // The row style: background, text colour and strikethrough reach every cell.
+      // The row style: background, text colour and the B, I, U, S flags reach every cell
+      // (a cell style on top of it wins for the cell it names).
       if (item.rowStyle.ok && (item.rowStyle.bg || item.rowStyle.fg || item.rowStyle.st)) {
         for (c = 0; c < item.row.children.length; c++) {
           var rowCell = item.row.children[c];
@@ -379,7 +380,11 @@
           for (var rs = 0; rs < rowSpans.length; rs++) {
             if (rowSpans[rs] === focused) continue;
             if (item.rowStyle.fg) rowSpans[rs].style.setProperty('color', item.rowStyle.fg, 'important');
-            if (item.rowStyle.st.indexOf('S') >= 0) rowSpans[rs].style.setProperty('text-decoration', 'line-through', 'important');
+            var rst = item.rowStyle.st;
+            if (rst.indexOf('B') >= 0) rowSpans[rs].style.setProperty('font-weight', 'bold', 'important');
+            if (rst.indexOf('I') >= 0) rowSpans[rs].style.setProperty('font-style', 'italic', 'important');
+            var rdeco = (rst.indexOf('U') >= 0 ? 'underline ' : '') + (rst.indexOf('S') >= 0 ? 'line-through' : '');
+            if (rdeco) rowSpans[rs].style.setProperty('text-decoration', rdeco.trim(), 'important');
           }
         }
         did = true;

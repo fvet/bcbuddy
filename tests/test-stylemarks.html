@@ -210,6 +210,10 @@
   check('live row 1: the cell background is set', getComputedStyle(live1.children[1]).backgroundColor, 'rgb(223, 246, 221)');
   check('live row 1: the row strikethrough is set', liveSpan(live1).style.textDecoration, 'line-through');
   check('live row 4: the cell underline is set (row background is the row style)', liveSpan(live4).style.textDecoration, 'underline');
+  var rowFlags = addRow(body, 90, '1,00', '', 'st=BIU', false);
+  S.paintTable(gridMarkers, S.markerLayout(gridMarkers));
+  var rfs = span(rowFlags);
+  check('row style: bold, italic and underline reach the cells', [rfs.style.fontWeight, rfs.style.fontStyle, rfs.style.textDecoration], ['bold', 'italic', 'underline']);
   check('live row 5: the prefix and suffix are set', [liveSpan(live5).getAttribute('data-bcb-pre'), liveSpan(live5).getAttribute('data-bcb-suf')], ['⚠', '🔥']);
   check('live row 14: the cell text colour wins over the row text colour', liveSpan(live14).style.color, 'rgb(164, 38, 44)');
   check('live row 14: the cell background is set', getComputedStyle(live14.children[1]).backgroundColor, 'rgb(255, 244, 206)');
