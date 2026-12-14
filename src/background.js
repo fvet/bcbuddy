@@ -278,12 +278,14 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'bcb:error-shot') {
     var shotTab = sender && sender.tab;
     if (!shotTab || shotTab.windowId === undefined || sender.id !== chrome.runtime.id) return;
+    if (!frameMayReport(sender, shotTab)) return;
     errorShot(shotTab).then(function (ok) { sendResponse({ ok: ok }); });
     return true; // async response
   }
   if (message.type === 'bcb:error-report') {
     var reportTab = sender && sender.tab;
     if (!reportTab || reportTab.windowId === undefined || sender.id !== chrome.runtime.id) return;
+    if (!frameMayReport(sender, reportTab)) return;
     errorReport(reportTab, message).then(function (ok) { sendResponse({ ok: ok }); });
     return true; // async response
   }
@@ -353,7 +355,8 @@ function errorReport(tab, message) {
     details: errorText(message.details, MAX_ERROR_DETAILS),
     dataUrl: entry.dataUrl,
     title: errorText(tab.title, 300),
-    url: errorText(tab.url, 4096),
+    // Without the #fragment: at most a sign-in leftover (see help.js).
+    url: errorText(String(tab.url || '').split('#')[0], 4096),
     at: Date.now()
   };
   var request = {};
@@ -383,6 +386,9 @@ function openTab(message, sender) {
     from = new URL(tab.url || sender.url);
   } catch (e) { return; }
   if (!/^https?:$/.test(url.protocol) || url.origin !== from.origin) return;
+  // And the frame that asks must be on that site too: BC's client frame is,
+  // a frame from another site embedded in the page is not.
+  if (sender.origin && sender.origin !== from.origin) return;
   chrome.tabs.create({
     url: url.href,
     windowId: tab.windowId,
@@ -390,6 +396,27 @@ function openTab(message, sender) {
     openerTabId: tab.id,
     active: !!message.active
   }).catch(function () { /* the window closed meanwhile */ });
+}
+
+var DYNAMICS_HOST_RE = /(^|\.)dynamics(-tie)?\.com$/i;
+
+/**
+ * Whether a frame may start an error report for its tab: a frame on the
+ * tab's own site (BC runs in a same-origin frame), or BC online's own client
+ * in a frame of another site (BC embedded in another Microsoft app). A frame
+ * from any other site embedded in a BC page may not, so it cannot dress up a
+ * report with the BC tab's screenshot and address.
+ */
+function frameMayReport(sender, tab) {
+  try {
+    if (sender.origin && sender.origin === new URL(tab.url).origin) return true;
+  } catch (e) { /* no tab address: only BC's own hosts below */ }
+  try {
+    var host = new URL(sender.url).hostname;
+    return DYNAMICS_HOST_RE.test(host) && BCBuddy.isWebClientTarget(sender.url);
+  } catch (e) {
+    return false;
+  }
 }
 
 /** True when the message came from one of our own extension pages. */
@@ -437,6 +464,11 @@ function scheduleSync(afterTry) {
   });
 }
 
+/** The scheme of the address a response came from; the requested one when the response does not say. */
+function finalProtocol(responseUrl, requested) {
+  try { return new URL(responseUrl || requested).protocol; } catch (e) { return ''; }
+}
+
 function fetchHosted(url) {
   var target;
   try {
@@ -450,6 +482,10 @@ function fetchHosted(url) {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
   })
     .then(function (response) {
+      // fetch follows redirects, and only the first address was checked for
+      // HTTPS. A redirect to plain HTTP would let anyone on the network write
+      // the file, so the address it finally came from must be HTTPS too.
+      if (!/^https:$/i.test(finalProtocol(response.url, target))) throw new Error(BCBuddy.t('errHttpsOnly'));
       if (!response.ok) throw new Error(BCBuddy.t('errHttp', [response.status, response.statusText]));
       if (tooLarge(response.headers.get('content-length'))) throw oversized();
       return response.text();

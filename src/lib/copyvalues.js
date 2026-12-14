@@ -240,8 +240,12 @@
    * Starts the copy icon in this document. labels: { copy, copied }. Returns
    * a handle whose detach() removes the listener and the icon.
    */
-  function attach(doc, labels) {
+  function attach(doc, labels, options) {
     var win = doc.defaultView;
+    // Only real pointer events show the icon or copy: a page cannot make up
+    // a hover and a click to have us write to the clipboard. The tests pass
+    // their own check, as their events are made up.
+    var trusted = (options && options.trusted) || function (event) { return event.isTrusted; };
     var icon = doc.createElement('button');
     icon.id = ICON_ID;
     icon.type = 'button';
@@ -268,7 +272,7 @@
     }
 
     function onOver(event) {
-      if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch' || !trusted(event)) return;
       var target = event.target;
       if (target === icon || icon.contains(target)) {
         clearTimeout(restTimer);
@@ -335,6 +339,7 @@
 
     function onClick(event) {
       swallow(event);
+      if (!trusted(event)) return;
       var value = current && valueOf(current);
       if (!value) return;
       copy(doc, textOf(value)).then(function () {

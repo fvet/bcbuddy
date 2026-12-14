@@ -164,6 +164,11 @@
   'use strict';
   var BCBuddy = root.BCBuddy || (root.BCBuddy = {});
 
+  /** A real click on a control the page has not dressed up (match.js); true where that check is missing. */
+  function intact(control) {
+    return typeof BCBuddy.clickTargetIntact !== 'function' || BCBuddy.clickTargetIntact(control);
+  }
+
   var ICON_ID = 'bcb-keys_container';
   var PANEL_ID = 'bcb-keys';
   var HELP_ID = 'O365_MainLink_Help_container';
@@ -548,7 +553,7 @@
       gear.setAttribute('aria-label', t('gearMenuSettings'));
       gear.appendChild(gearSvg(doc));
       gear.addEventListener('click', function (event) {
-        if (event.isTrusted) onSettings();
+        if (event.isTrusted && intact(gear)) onSettings();
       });
       head.appendChild(gear);
     }
@@ -684,7 +689,7 @@
     button.addEventListener('mousedown', function (event) { event.preventDefault(); });
     // A click the page made up (isTrusted false) is ignored.
     button.addEventListener('click', function (event) {
-      if (event.isTrusted) onClick();
+      if (event.isTrusted && intact(button)) onClick();
     });
     (inner || box).appendChild(button);
     if (inner) box.appendChild(inner);

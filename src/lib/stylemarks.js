@@ -520,8 +520,12 @@
    * Only marker tables are watched; each gets a childList observer on its body
    * and click / keyup listeners on the body, which BC rebuilds on change.
    */
-  function attach(doc) {
+  function attach(doc, options) {
     var win = doc.defaultView || window;
+    // Only a copy the person started (Ctrl+C, BC's own copy action) rewrites
+    // the clipboard; a copy event a page makes up does not. The tests pass
+    // their own check, as their events are made up.
+    var trusted = (options && options.trusted) || function (event) { return event.isTrusted; };
     var watched = [];
     var styleEl = null;
     // Set on switch-off: a frame or timer still pending must not paint again.
@@ -621,7 +625,8 @@
     // So this listener only reads the marker-free text when the event starts,
     // and writes it to the clipboard after BC's handler has finished. It
     // does nothing unless a marker grid has a selected row.
-    function onCopy() {
+    function onCopy(event) {
+      if (!trusted(event)) return;
       var tables = tablesWithMarkers();
       var parts = [];
       tables.forEach(function (t) {

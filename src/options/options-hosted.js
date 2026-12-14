@@ -260,7 +260,9 @@
         }
         // Legacy http:// URLs stay visible but cannot sync until upgraded.
         if (!BCBuddy.hostedUrlAllowed(h.url)) {
-          page.setHostedStatus(t('errHttpsOnly'), 'error');
+          var why = t('errHttpsOnly');
+          try { BCBuddy.resolveHostedUrl(h.url); } catch (e) { why = (e && e.message) || why; }
+          page.setHostedStatus(why, 'error');
           return;
         }
         if (h.lastError) {

@@ -11,6 +11,8 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- Security: stricter checks on the shared file download, on Help & feedback reports and on BC Buddy's buttons in the page, so a web page cannot trigger them or dress them up. Nothing changes in how you use BC Buddy.
+
 <!-- --8<-- [start:released] -->
 
 ## 1.1.6 — 2026-12-13

@@ -157,6 +157,8 @@
       link.style.color = win.getComputedStyle(share).color;
       link.addEventListener('click', function (event) {
         if (!event.isTrusted) return;
+        // Not when the page has stretched it or made it see-through (match.js).
+        if (typeof BCBuddy.clickTargetIntact === 'function' && !BCBuddy.clickTargetIntact(link)) return;
         event.preventDefault();
         event.stopPropagation();
         run(dialog, share);

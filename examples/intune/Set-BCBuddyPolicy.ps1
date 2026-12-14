@@ -15,6 +15,9 @@
   Store; Edge installs it from there too.
 #>
 
+# Any failed write stops the script with exit code 1, so Intune reports it.
+$ErrorActionPreference = 'Stop'
+
 $Url = 'https://example.com/bc-buddy.json'
 $Id  = 'jpgpcfecpdcocjlepdfceahamliimjdl'
 
@@ -79,57 +82,63 @@ $texts = @{
   feedbackUrgentLink      = $FeedbackUrgentLink
 }
 
-foreach ($key in $keys) {
-  # -Force creates the missing parent keys. Only when the key is missing:
-  # on an existing key it would throw away what is already there.
-  if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
-  Set-ItemProperty -Path $key -Name 'sharedConfigUrl' -Value $Url -Type String
+try {
+  foreach ($key in $keys) {
+    # -Force creates the missing parent keys. Only when the key is missing:
+    # on an existing key it would throw away what is already there.
+    if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+    Set-ItemProperty -Path $key -Name 'sharedConfigUrl' -Value $Url -Type String
 
-  foreach ($name in $switches.Keys) {
-    if ($null -ne $switches[$name]) {
-      Set-ItemProperty -Path $key -Name $name -Value ([int][bool]$switches[$name]) -Type DWord
+    foreach ($name in $switches.Keys) {
+      if ($null -ne $switches[$name]) {
+        Set-ItemProperty -Path $key -Name $name -Value ([int][bool]$switches[$name]) -Type DWord
+      }
     }
-  }
-  foreach ($name in $texts.Keys) {
-    if ($null -ne $texts[$name]) {
-      Set-ItemProperty -Path $key -Name $name -Value $texts[$name] -Type String
+    foreach ($name in $texts.Keys) {
+      if ($null -ne $texts[$name]) {
+        Set-ItemProperty -Path $key -Name $name -Value $texts[$name] -Type String
+      }
     }
-  }
-  # A list is a subkey with one numbered value per entry.
-  if ($null -ne $FeedbackPriorities) {
+    # A list is a subkey with one numbered value per entry.
     $list = Join-Path $key 'feedbackPriorities'
-    if (Test-Path $list) { Remove-Item -Path $list -Recurse -Force }
-    New-Item -Path $list -Force | Out-Null
-    $i = 1
-    foreach ($priority in $FeedbackPriorities) {
-      Set-ItemProperty -Path $list -Name ([string]$i) -Value $priority -Type String
-      $i++
+    if ($null -ne $FeedbackPriorities) {
+      if (Test-Path $list) { Remove-Item -Path $list -Recurse -Force }
+      New-Item -Path $list -Force | Out-Null
+      $i = 1
+      foreach ($priority in $FeedbackPriorities) {
+        Set-ItemProperty -Path $list -Name ([string]$i) -Value $priority -Type String
+        $i++
+      }
     }
-  }
-  # Per language: a subkey with the texts, and a numbered list for priorities.
-  if ($null -ne $FeedbackTranslations) {
+    # Per language: a subkey with the texts, and a numbered list for priorities.
     $root = Join-Path $key 'feedbackTranslations'
-    if (Test-Path $root) { Remove-Item -Path $root -Recurse -Force }
-    New-Item -Path $root -Force | Out-Null
-    foreach ($lang in $FeedbackTranslations.Keys) {
-      $block = Join-Path $root $lang
-      New-Item -Path $block -Force | Out-Null
-      foreach ($field in $FeedbackTranslations[$lang].Keys) {
-        $value = $FeedbackTranslations[$lang][$field]
-        if ($field -eq 'priorities') {
-          $list = Join-Path $block 'priorities'
-          New-Item -Path $list -Force | Out-Null
-          $i = 1
-          foreach ($priority in $value) {
-            Set-ItemProperty -Path $list -Name ([string]$i) -Value $priority -Type String
-            $i++
+    if ($null -ne $FeedbackTranslations) {
+      if (Test-Path $root) { Remove-Item -Path $root -Recurse -Force }
+      New-Item -Path $root -Force | Out-Null
+      foreach ($lang in $FeedbackTranslations.Keys) {
+        $block = Join-Path $root $lang
+        New-Item -Path $block -Force | Out-Null
+        foreach ($field in $FeedbackTranslations[$lang].Keys) {
+          $value = $FeedbackTranslations[$lang][$field]
+          if ($field -eq 'priorities') {
+            $list = Join-Path $block 'priorities'
+            New-Item -Path $list -Force | Out-Null
+            $i = 1
+            foreach ($priority in $value) {
+              Set-ItemProperty -Path $list -Name ([string]$i) -Value $priority -Type String
+              $i++
+            }
+          } else {
+            Set-ItemProperty -Path $block -Name $field -Value $value -Type String
           }
-        } else {
-          Set-ItemProperty -Path $block -Name $field -Value $value -Type String
         }
       }
     }
   }
+} catch {
+  Write-Output "BC Buddy policy could not be set: $($_.Exception.Message)"
+  exit 1
 }
 
 Write-Output "BC Buddy shared file set to $Url"
+exit 0

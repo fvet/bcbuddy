@@ -128,6 +128,24 @@
     return value == null ? (fallback || '') : String(value).trim();
   }
 
+  // The last sync's error message, shown on the options page. It quotes the
+  // server's answer, so it is capped and kept to one plain line.
+  var MAX_STATUS_LENGTH = 500;
+  var UNSAFE_TEXT_ALL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g;
+
+  /** A status line from storage: one plain line of at most `max` characters, or null when there is none. */
+  function statusText(value, max) {
+    if (!value) return null;
+    var s = String(value).replace(UNSAFE_TEXT_ALL, ' ').replace(/\s+/g, ' ').trim();
+    return leading(s, max) || '?';
+  }
+
+  /** A sync time from storage: an ISO date the browser can read, or null. */
+  function syncTime(value) {
+    if (typeof value !== 'string' || value.length > 40 || !isFinite(Date.parse(value))) return null;
+    return value;
+  }
+
   /**
    * The first `count` characters as people see them. slice() counts UTF-16
    * units, so it cuts an emoji, a flag or a letter with an accent in half and
@@ -649,7 +667,8 @@
     var EMPTY = '\u0000';
     var flat = function (v, max) {
       return typeof v === 'string'
-        ? v.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+        ? v.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/[\u202a-\u202e\u2066-\u2069]+/g, '')
+          .replace(/\s+/g, ' ').trim().slice(0, max)
         : '';
     };
     var s = flat(template, MAX_SUBJECT_LENGTH).replace(SUBJECT_TOKENS, function (all, key) {
@@ -918,8 +937,8 @@
       // locked while the shared configuration is active; see applySharedLocks().
       feedback: readFeedback(hosted.feedback) || {},
       sourceName: str(hosted.sourceName),
-      lastSync: hosted.lastSync || null,
-      lastError: hosted.lastError || null,
+      lastSync: syncTime(hosted.lastSync),
+      lastError: statusText(hosted.lastError, MAX_STATUS_LENGTH),
       // Failed tries in a row; back to 0 once the file loads.
       failures: Math.round(num(hosted.failures, 0, 0, 1000)),
       lastHash: str(hosted.lastHash)
@@ -1387,6 +1406,11 @@
     var target = toRawUrl(url);
     if (!target) throw new Error(BCBuddy.t('errNoUrl'));
     if (!/^https:\/\//i.test(target)) throw new Error(BCBuddy.t('errHttpsOnly'));
+    // A user name or password in the address would sit in storage in plain
+    // text, and fetch refuses such an address anyway.
+    var parsed = null;
+    try { parsed = new URL(target); } catch (e) { /* fetch reports a malformed address */ }
+    if (parsed && (parsed.username || parsed.password)) throw new Error(BCBuddy.t('errUrlCredentials'));
     return target;
   }
 

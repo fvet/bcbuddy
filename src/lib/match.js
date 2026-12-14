@@ -207,7 +207,8 @@
   // parse the same few patterns again on every pass. Patterns come from the
   // settings, so there are few; the cap only guards against a long session of
   // typing in the options page.
-  var compiled = {};
+  // No prototype: a pattern such as __proto__ is just another key.
+  var compiled = Object.create(null);
   var compiledCount = 0;
   var COMPILED_MAX = 500;
 
@@ -260,7 +261,7 @@
       }
     }
     if (compiledCount >= COMPILED_MAX) {
-      compiled = {};
+      compiled = Object.create(null);
       compiledCount = 0;
     }
     compiled[pattern] = entry;
@@ -376,6 +377,14 @@
     for (var i = open; i < source.length; i++) {
       var ch = source.charAt(i);
       if (ch === '\\') { i += 1; continue; }
+      // A ( or ) inside a character class is a plain character, not a group:
+      // counting it would end the group too early, and a nested quantifier
+      // such as ([^)]+)+ would slip past the shape filter.
+      if (ch === '[') {
+        i = findClassEnd(source, i);
+        if (i < 0) return -1;
+        continue;
+      }
       if (ch === '(') depth += 1;
       else if (ch === ')') {
         depth -= 1;
@@ -487,8 +496,48 @@
       // If the empty token sits between two separators, keep one.
       return before && after ? after : '';
     });
+    // Direction overrides and isolates from a page title or company name
+    // could make the banner, ribbon or tab title read differently from what
+    // it says; they have no place in one line of text.
+    text = text.replace(/[\u202a-\u202e\u2066-\u2069]+/g, '');
 
     return tidy(text);
+  }
+
+  /* ---------- clicks on our own controls ---------- */
+
+  // A button of ours that opens a panel, our settings or a report sits in the
+  // page's own DOM, so the page's CSS reaches it. Far larger than any of them
+  // ever is, or nearly see-through, means the page has dressed it up to catch
+  // a click meant for something else.
+  var CONTROL_MAX_WIDTH = 400;
+  var CONTROL_MAX_HEIGHT = 120;
+  var CONTROL_MIN_OPACITY = 0.2;
+
+  /**
+   * Whether a real click on one of our controls in a web page can be taken
+   * at face value: false when the control is stretched far beyond its size or
+   * made nearly invisible. Runs on a click only. Our own extension pages need
+   * no such check.
+   */
+  function clickTargetIntact(el) {
+    try {
+      var doc = el && el.ownerDocument;
+      var win = doc && doc.defaultView;
+      if (!win || !win.getComputedStyle) return true;
+      if (/^chrome-extension:$/.test(win.location.protocol)) return true;
+      var rect = el.getBoundingClientRect();
+      if (rect.width > CONTROL_MAX_WIDTH || rect.height > CONTROL_MAX_HEIGHT) return false;
+      var opacity = 1;
+      for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+        var o = parseFloat(win.getComputedStyle(n).opacity);
+        if (isFinite(o)) opacity *= o;
+      }
+      return opacity >= CONTROL_MIN_OPACITY;
+    } catch (e) {
+      // Nothing to measure (a torn-down frame): the click is real, let it be.
+      return true;
+    }
   }
 
   /* ---------- company from the page ---------- */
@@ -544,12 +593,20 @@
 
   function toHex(color) {
     var c = typeof color === 'string' ? parseColor(color) : color;
-    if (!c) return '#c4314b';
+    // Only a colour with three real numbers counts. A number, an array or an
+    // object from a typo or a hostile file would otherwise come out as
+    // #NaNNaNNaN, which the browser ignores, so the frame would vanish while
+    // the rule still matched. Such a value gets the default red instead.
+    if (!c || typeof c !== 'object' || !isChannel(c.r) || !isChannel(c.g) || !isChannel(c.b)) return '#c4314b';
     function h(n) {
       var v = Math.max(0, Math.min(255, Math.round(n))).toString(16);
       return v.length === 1 ? '0' + v : v;
     }
     return '#' + h(c.r) + h(c.g) + h(c.b);
+  }
+
+  function isChannel(n) {
+    return typeof n === 'number' && isFinite(n);
   }
 
   function toRgba(color, alpha) {
@@ -636,6 +693,7 @@
     ctx2d.closePath();
   }
 
+  BCBuddy.clickTargetIntact = clickTargetIntact;
   BCBuddy.parseUrl = parseUrl;
   BCBuddy.isWebClientTarget = isWebClientTarget;
   BCBuddy.testCondition = testCondition;

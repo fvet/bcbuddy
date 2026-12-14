@@ -385,6 +385,9 @@
     "message": "The shared file must be served over HTTPS.",
     "description": "HTTPS is a protocol name and stays as it is."
   },
+  "errUrlCredentials": {
+    "message": "The address of the shared file must not contain a user name or password."
+  },
   "errHttp": {
     "message": "HTTP $1 $2",
     "description": "$1 is an HTTP status code, $2 the status text that came with it."
@@ -1079,6 +1082,10 @@
   "spErrorDetails": {
     "message": "Error details",
     "description": "Label above the error details Business Central copied, in the panel and in the report. They come from the error dialog."
+  },
+  "spEditOtherSite": {
+    "message": "Go back to the page this screenshot was taken on to draw on it.",
+    "description": "Error under the buttons, when the tab in front is on another site than the screenshot."
   },
   "spCaptureFailed": {
     "message": "Could not take the screenshot. Please try again.",
