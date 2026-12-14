@@ -11,14 +11,16 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+<!-- --8<-- [start:released] -->
+
+## 1.1.7 — 2026-12-14
+
 - Security: stricter checks on the shared file download, on Help & feedback reports and on BC Buddy's buttons in the page, so a web page cannot trigger them or dress them up. Nothing changes in how you use BC Buddy.
 - Help & feedback shows the address a report goes to, under the **Email** button.
 - After an import, the settings page says what the file switched on or off and which helpdesk address it set.
 - A **does not contain** or RegEx condition on the company or tenant now says that it also matches while BC Buddy cannot tell them, such as on your own server without `company=` in the address.
 - Fixed: an address with `Company=` or `TENANT=` spelled in capitals now counts for the company and tenant conditions.
 - For IT: an invalid shared file address, helpdesk address or urgent link in the browser policy now locks that setting empty until it is corrected, instead of leaving it free.
-
-<!-- --8<-- [start:released] -->
 
 ## 1.1.6 — 2026-12-13
 
