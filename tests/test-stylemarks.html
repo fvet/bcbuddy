@@ -379,7 +379,7 @@
         var written = null;
         var realClipboard = navigator.clipboard;
         Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { written = t; return Promise.resolve(); } } });
-        var copyWatch = S.attach(document);
+        var copyWatch = S.attach(document, { trusted: function () { return true; } });
         var dt = new DataTransfer();
         r.setAttribute('aria-selected', 'true');
         document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: dt }));
@@ -387,8 +387,11 @@
           check('copy: the clipboard gets marker-free text after the event',
             written !== null && !/fg=|bg=|st=/.test(written) && written.split('\n')[0].indexOf('Id') === 0, true);
           check('copy: the copied row is the selected one', written !== null && written.split('\n')[1].indexOf('9\t') === 0, true);
-          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: realClipboard });
           copyWatch.detach();
+          // A copy event the page makes up: the watcher, which takes real
+          // events only, must leave the clipboard alone.
+          written = null;
+          document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() }));
           watcher.detach();
 
           // Switched off: an event in a grid that is still open paints nothing.
@@ -396,6 +399,8 @@
           body.dispatchEvent(new Event('focusin', { bubbles: true }));
           body.dispatchEvent(new Event('keyup', { bubbles: true }));
           setTimeout(function () {
+          check('copy: a made-up copy event leaves the clipboard alone', written, null);
+          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: realClipboard });
           check('detach: a click, key or focus afterwards styles nothing again',
             [!!document.getElementById('bcb-stylemarks-collapse'), r.children[1].querySelector('span').style.color, r.children[1].hasAttribute('data-bcb-bg')],
             [false, '', false]);

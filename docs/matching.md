@@ -134,6 +134,11 @@ Samples you changed stay.
     appears, **does not contain** when none of them does. Capitals do not
     matter.
 
+    **does not contain** also fits while BC Buddy does not know the company
+    or tenant yet, such as on your own server without `company=` in the
+    address. The condition then says so. Where you can, name what the
+    company is rather than what it is not.
+
     A RegEx that is not valid, or so complex that checking it could slow
     the page down, never matches. The condition then says why. Starting the
     pattern with `^` often helps.

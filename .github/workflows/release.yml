@@ -109,7 +109,9 @@ jobs:
             throw "Version '$next' must have one to four parts."
           }
           foreach ($field in $fields) {
-            if ($field -notmatch '^(0|[1-9][0-9]*)$' -or [int]$field -gt 65535) {
+            # \A and \z rather than ^ and $: in .NET, $ also matches before a
+            # trailing newline.
+            if ($field -notmatch '\A(0|[1-9][0-9]*)\z' -or [int]$field -gt 65535) {
               throw "Version '$next' has an invalid part '$field' (0-65535, no leading zeros)."
             }
           }
@@ -287,6 +289,20 @@ jobs:
         with:
           name: package
           path: dist
+
+      # The same check as in the store job: the release only attaches the ZIP
+      # whose hash the release job set as its output.
+      - name: Package must be the one the release job built
+        shell: pwsh
+        env:
+          EXPECTED: ${{ needs.release.outputs.sha256 }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          $hash = (Get-FileHash "dist/bcbuddy-$env:VERSION.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if (-not $env:EXPECTED -or $hash -ne $env:EXPECTED) {
+            throw "The package's SHA-256 is $hash, the release job built $env:EXPECTED."
+          }
+          Write-Host "SHA-256 matches: $hash"
 
       - name: Publish the GitHub release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4

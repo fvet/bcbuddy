@@ -366,9 +366,13 @@ in `managed_schema.json` (Windows registry:
 `Google\Chrome` likewise; `examples/intune/`). The keys are `POLICY_KEYS` in
 `settings.js`: the shared file's address `sharedConfigUrl`, the three area
 switches and the Help & feedback fields. `policyValues()` checks each like
-any other value and leaves out one that does not pass (an address that does
-not resolve to HTTPS, an invalid email address, an empty text), rather than
-locking a field on something unusable. The policy itself is never stored.
+any other value and leaves out one that does not pass (an invalid priority,
+an empty text), rather than locking a field on something unusable. The
+exception is `LOCK_EMPTY_KEYS` (`sharedConfigUrl`, `feedbackEmail`,
+`feedbackUrgentLink`): there an invalid value locks the field empty, so a
+typo in the policy never hands where the file comes from or where reports go
+to the user, an import or the shared file. `invalidPolicyKeys()` names them
+for the options page, which shows `policyInvalid` next to the field. The policy itself is never stored.
 The service worker reads it on install, at browser start, when it changes
 and after every settings write (`enforcePolicy()`), and `applyPolicy()`
 writes the address into `hosted.url` with `active` on, and the other values

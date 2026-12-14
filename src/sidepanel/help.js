@@ -181,6 +181,17 @@
     return typeof value === 'string' ? value.slice(0, max || MAX_TEXT) : '';
   }
 
+  /**
+   * A tab address without its #fragment. BC's own addresses carry everything
+   * in the path and query; a fragment is at most a sign-in leftover, which
+   * has no place in a report.
+   */
+  function noFragment(url) {
+    var s = typeof url === 'string' ? url : '';
+    var hash = s.indexOf('#');
+    return hash < 0 ? s : s.slice(0, hash);
+  }
+
   // Shows the start view (sidepanel.js).
   var onHome = null;
 
@@ -435,7 +446,7 @@
     chrome.tabs.query({ active: true, windowId: windowId }).then(function (tabs) {
       var tab = tabs[0];
       if (!tab) return;
-      var next = { tabId: tab.id, url: text(tab.url, 4096), title: text(tab.title), webClient: false, known: false, lang: '' };
+      var next = { tabId: tab.id, url: text(noFragment(tab.url), 4096), title: text(tab.title), webClient: false, known: false, lang: '' };
       if (here.tabId === tab.id && here.known && siteOf(here.url) === siteOf(next.url)) {
         next.webClient = here.webClient;
         next.known = true;
@@ -770,7 +781,7 @@
       lastErrorAt = p.at;
       var message = text(p.message, 1000);
       var details = text(p.details, MAX_ERROR_DETAILS);
-      var from = { title: text(p.title), url: text(p.url, 4096) };
+      var from = { title: text(p.title), url: text(noFragment(p.url), 4096) };
       // A new report: whatever was pending (steps, screenshots, text, draft)
       // is thrown away first, so it cannot mix with this error.
       reset();
@@ -903,6 +914,7 @@
     var main = done ? 'help-close' : cachedEmail ? 'help-send' : 'help-dl';
     ['help-send', 'help-dl', 'help-close'].forEach(function (id) { $(id).hidden = id !== main; });
     $('help-send').disabled = !ok || !cachedEmail;
+    $('help-sends-to').textContent = cachedEmail && !done ? t('spSendsTo', cachedEmail) : '';
     $('help-dl').disabled = !ok;
     $('help-send-more').disabled = !ok;
     var menu = $('help-send-menu');
@@ -1250,6 +1262,12 @@
    */
   function editShot(shot) {
     if (!here.webClient || busy) return;
+    // The editor runs inside the page in front, so a screenshot is only
+    // handed to a page on the site it was taken on.
+    if (shot.url && siteOf(shot.url) !== siteOf(here.url)) {
+      setStatus('help-status', t('spEditOtherSite'), true);
+      return;
+    }
     setBusy(true);
     var orig = shot.orig || shot.dataUrl;
     overlayTab = here.tabId;

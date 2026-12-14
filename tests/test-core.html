@@ -160,6 +160,17 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
   check('parseUrl SaaS: company', saas.company, 'CRONUS BE');
   check('parseUrl SaaS: tenant', saas.tenant, 'c1cf0fd8-6b50-4d5a-8627-9ea2c09c6811');
   check('parseUrl SaaS: host', saas.host, 'businesscentral.dynamics.com');
+  // BC reads ?Company= and ?TENANT= too, so BC Buddy does.
+  var upper = BCBuddy.parseUrl('https://bc.example.local/BC240/?Company=CRONUS%20BE&TENANT=default');
+  check('parseUrl: query keys in any case', [upper.company, upper.tenant], ['CRONUS BE', 'default']);
+  check('parseUrl: the exact spelling wins',
+    BCBuddy.parseUrl('https://bc.example.local/BC240/?COMPANY=Other&company=CRONUS').company, 'CRONUS');
+  check('parseUrl: the address keeps its #fragment for url rules',
+    BCBuddy.parseUrl('https://example.com/app#/production').url, 'https://example.com/app#/production');
+  check('feedbackEmail: an invisible character drops the address',
+    [BCBuddy.normalize({ feedbackEmail: 'help\u200bdesk@example.com' }).feedbackEmail,
+      BCBuddy.normalize({ feedbackEmail: 'helpdesk@exa\u202emple.com' }).feedbackEmail,
+      BCBuddy.normalize({ feedbackEmail: 'helpdesk@example.com' }).feedbackEmail], ['', '', 'helpdesk@example.com']);
   check('parseUrl SaaS: isbc', saas.isbc, true);
   check('parseUrl SaaS: url decoded', saas.url.indexOf('CRONUS BE') !== -1, true);
 
@@ -313,6 +324,46 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
   check('regex: problem for nested quantifiers', BCBuddy.regexProblem('(a+)+', 5), 'heavy');
   check('regex: problem for a syntax error', BCBuddy.regexProblem('[', 5), 'invalid');
   check('regex: no problem for a plain pattern', BCBuddy.regexProblem('^sand(box)?$', 7), '');
+  // A ( or ) inside a character class must not hide a nested quantifier.
+  check('regex: a ) in a class does not end the group', BCBuddy.regexProblem('([^)]+)+x', 20), 'heavy');
+  check('regex: a ) in a class does not hide (…+)+', BCBuddy.regexProblem('([)a]+)+b', 20), 'heavy');
+  check('regex: a ( in a class inside a plain group is fine', BCBuddy.regexProblem('(foo[(]bar)+', 20), '');
+  check('regex: a heavy class pattern does not match', BCBuddy.safeRegexTest('([)a]+)+b', 'a'.repeat(30) + 'c'), false);
+  check('regex: __proto__ is just a pattern', BCBuddy.safeRegexTest('__proto__', 'x__proto__x'), true);
+
+  /* ---- colours: only real colours, else the default red ----------------- */
+  check('toHex: a hex colour', BCBuddy.toHex('#A4262C'), '#a4262c');
+  check('toHex: an rgb object', BCBuddy.toHex({ r: 1, g: 2, b: 3 }), '#010203');
+  check('toHex: a number is not a colour', BCBuddy.toHex(16711680), '#c4314b');
+  check('toHex: an array is not a colour', BCBuddy.toHex([255, 0, 0]), '#c4314b');
+  check('toHex: an object without numbers is not a colour', BCBuddy.toHex({ r: 'x', g: 0, b: 0 }), '#c4314b');
+  check('toHex: a malformed rgb() is not a colour', BCBuddy.toHex('rgb(1..2,3,4)'), '#c4314b');
+
+  /* ---- direction overrides never reach the banner, ribbon or title ------- */
+  check('renderTidy: direction overrides from page text are dropped',
+    BCBuddy.renderTidy('{name} - {company}', { company: 'CRO\u202eNUS\u2066' }, { name: 'PROD' }), 'PROD - CRONUS');
+  check('fillSubject: direction overrides from page text are dropped',
+    BCBuddy.fillSubject('Bug: {company}', { company: 'CRO\u202eNUS' }), 'Bug: CRONUS');
+
+  /* ---- our controls in a page: a dressed-up one does not take the click -- */
+  (function () {
+    var btn = document.createElement('button');
+    btn.textContent = 'x';
+    btn.style.cssText = 'position:fixed;left:0;top:0;width:32px;height:32px';
+    document.body.appendChild(btn);
+    check('click guard: a normal control takes the click', BCBuddy.clickTargetIntact(btn), true);
+    btn.style.width = '100vw'; btn.style.height = '100vh';
+    check('click guard: a control stretched over the page does not', BCBuddy.clickTargetIntact(btn), false);
+    btn.style.width = '32px'; btn.style.height = '32px'; btn.style.opacity = '0.01';
+    check('click guard: a see-through control does not', BCBuddy.clickTargetIntact(btn), false);
+    btn.style.opacity = '';
+    var wrap = document.createElement('div');
+    wrap.style.opacity = '0.05';
+    document.body.appendChild(wrap);
+    wrap.appendChild(btn);
+    check('click guard: a control in a see-through wrapper does not', BCBuddy.clickTargetIntact(btn), false);
+    wrap.remove();
+  })();
 
   // what people write still works, on a long URL too
   var longSaas = { url: longUrl };
@@ -1949,21 +2000,35 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
   // policy: every value checked, all locked, wins over the shared file
   check('policy: nothing set, nothing locked', [BCBuddy.policyValues({}), BCBuddy.policyValues('x'),
     BCBuddy.lockedKeys(BCBuddy.normalize(null), {})], [{}, {}, {}]);
-  check('policy: values checked, invalid or empty ones ignored',
+  // An invalid address, helpdesk address or urgent link locks the field
+  // empty; other invalid or empty values are left out.
+  check('policy: values checked, invalid ones ignored or locked empty',
     BCBuddy.policyValues({ sharedConfigUrl: 'http://example.com/x.json', webClientEnabled: false,
       environmentsEnabled: 'yes', feedbackEmail: 'a@b.c?cc=x@evil.com', feedbackPriorities: ['', 3],
       feedbackDefaultPriority: '', feedbackSubjectBug: 'a\nb', feedbackSubjectIdea: ' Idea ', junk: true }),
-    { webClientEnabled: false, feedbackSubjectIdea: 'Idea' });
+    { sharedConfigUrl: '', webClientEnabled: false, feedbackEmail: '', feedbackSubjectIdea: 'Idea' });
+  check('policy: an empty address or link counts as not set',
+    BCBuddy.policyValues({ sharedConfigUrl: ' ', feedbackEmail: '', feedbackUrgentLink: '' }), {});
+  check('policy: the invalid keys are named',
+    BCBuddy.invalidPolicyKeys({ sharedConfigUrl: 'ftp://x', feedbackEmail: 'help@example.com', feedbackUrgentLink: 'javascript:alert(1)' }),
+    ['sharedConfigUrl', 'feedbackUrgentLink']);
+  check('policy: no policy, nothing invalid', [BCBuddy.invalidPolicyKeys({}), BCBuddy.invalidPolicyKeys(undefined)], [[], []]);
+  var typoPolicy = { feedbackEmail: 'helpdesk@example' + '\u200b' + '.com' };
+  var typoSettings = BCBuddy.normalize({ feedbackEmail: 'mine@example.com',
+    hosted: { url: 'https://example.com/bc-buddy.json', active: true, feedback: { feedbackEmail: 'team@example.com' } } });
+  BCBuddy.enforceLocks(typoSettings, typoPolicy);
+  check('policy: a mistyped helpdesk address locks it empty, over the shared file and your own',
+    [typoSettings.feedbackEmail, BCBuddy.lockedKeys(typoSettings, typoPolicy).feedbackEmail], ['', 'policy']);
   check('policy: an empty list hides the priority field',
     BCBuddy.policyValues({ feedbackPriorities: [] }), { feedbackPriorities: [] });
   check('policy: every key is in the managed schema list',
     BCBuddy.POLICY_KEYS, ['sharedConfigUrl', 'feedbackTranslations', 'webClientEnabled', 'environmentsEnabled', 'feedbackEnabled',
       'feedbackEmail', 'feedbackPriorities', 'feedbackDefaultPriority', 'feedbackSubjectBug', 'feedbackSubjectIdea',
       'feedbackUrgentText', 'feedbackUrgentLink']);
-  check('policy: the urgent notice and link checked, an invalid link not set',
+  check('policy: the urgent notice and link checked, an invalid link locked empty',
     [BCBuddy.policyValues({ feedbackUrgentText: ' Call us ', feedbackUrgentLink: 'https://example.com/help' }),
       BCBuddy.policyValues({ feedbackUrgentText: 'a\nb', feedbackUrgentLink: 'javascript:alert(1)' })],
-    [{ feedbackUrgentText: 'Call us', feedbackUrgentLink: 'https://example.com/help' }, {}]);
+    [{ feedbackUrgentText: 'Call us', feedbackUrgentLink: 'https://example.com/help' }, { feedbackUrgentLink: '' }]);
   var urgentTeam = BCBuddy.normalize({ webClientEnabled: true, feedbackUrgentText: 'Mine',
     hosted: { url: 'https://example.com/bc-buddy.json', active: true,
       feedback: { feedbackUrgentText: 'Team: call 123', feedbackUrgentLink: 'javascript:alert(1)' } } });
@@ -2361,6 +2426,20 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
   check('hosted-url: http rejected', httpsError, BCBuddy.t('errHttpsOnly'));
   truthy('hosted-url: empty URL is allowed', BCBuddy.hostedUrlAllowed(''));
   check('hosted-url: http is not allowed', BCBuddy.hostedUrlAllowed('http://example.com/x.json'), false);
+  var credError = '';
+  try { BCBuddy.resolveHostedUrl('https://user:secret@example.com/bc-buddy.json'); }
+  catch (e) { credError = e.message; }
+  check('hosted-url: a user name and password are refused', credError, BCBuddy.t('errUrlCredentials'));
+  check('hosted-url: a query string is still fine',
+    BCBuddy.resolveHostedUrl('https://example.com/bc-buddy.json?sv=1'), 'https://example.com/bc-buddy.json?sv=1');
+  // The sync status from storage: a capped plain line and a real date, or nothing.
+  var statusIn = BCBuddy.normalize({ hosted: { url: 'https://example.com/x.json', lastError: 'Bad\u202e\nanswer ' + 'x'.repeat(900), lastSync: '2026-12-14T10:00:00.000Z' } }).hosted;
+  check('hosted status: the error is one plain line', /[\u0000-\u001f\u202e]/.test(statusIn.lastError), false);
+  check('hosted status: the error is capped', statusIn.lastError.length <= 500, true);
+  check('hosted status: the sync time is kept', statusIn.lastSync, '2026-12-14T10:00:00.000Z');
+  var statusBad = BCBuddy.normalize({ hosted: { lastError: '', lastSync: { evil: true } } }).hosted;
+  check('hosted status: no error stays no error', statusBad.lastError, null);
+  check('hosted status: a sync time that is no date is dropped', statusBad.lastSync, null);
 
   /* ---- shared file set by browser policy ---------------------------------- */
   check('policy: no policy, no address', BCBuddy.policyUrl({}), '');
@@ -2384,9 +2463,11 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
   check('policy: removed policy keeps address and shared rules',
     [BCBuddy.applyPolicy(policed, {}), policed.hosted.url, policed.hosted.rules.length],
     [false, 'https://example.com/x.json', 1]);
-  check('policy: invalid value leaves your own address',
-    [BCBuddy.applyPolicy(policed, { sharedConfigUrl: 'ftp://x' }), policed.hosted.url],
-    [false, 'https://example.com/x.json']);
+  check('policy: an invalid address turns the shared file off',
+    [BCBuddy.applyPolicy(policed, { sharedConfigUrl: 'ftp://x' }), policed.hosted.url, policed.hosted.active],
+    [true, '', false]);
+  check('policy: and keeps it off',
+    BCBuddy.applyPolicy(policed, { sharedConfigUrl: 'ftp://x' }), false);
 
   check('sync-interval: never synced retries hourly',
     BCBuddy.syncIntervalMinutes({ lastSync: null, lastError: null }), 60);
@@ -2870,7 +2951,8 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
       configurable: true,
       value: { writeText: function (text) { copied.push(text); return Promise.resolve(); } }
     });
-    var handle = C.attach(document, { copy: 'Copy value', copied: 'Copied' });
+    // The events below are made up; the real icon only answers real ones.
+    var handle = C.attach(document, { copy: 'Copy value', copied: 'Copied' }, { trusted: function () { return true; } });
     var icon = handle.icon;
     function showing() { return icon.isConnected && !icon.hidden; }
     function at() {

@@ -1165,7 +1165,10 @@
    */
   function applyShortcuts() {
     var settings = state.settings;
-    var want = IS_TOP && isWebClientTarget(state.href) &&
+    // Business Central only (state.webClient), not every site whose address
+    // merely looks like it: the icon goes into a Microsoft 365 top bar, and
+    // the side panel reads the page's tooltips through it.
+    var want = IS_TOP && !!state.webClient && isWebClientTarget(state.href) &&
       (BCBuddy.webClientOn(settings) || BCBuddy.feedbackOn(settings));
     if (want === !!state.shortcuts) return;
     dropShortcuts();

@@ -55,7 +55,10 @@
 
   function install() {
     var original = proto.animate;
-    proto.animate = function animate(keyframes, options) {
+    // One declared parameter, as the browser's own animate() has, so the
+    // wrapper does not stand out by its length.
+    proto.animate = function animate(keyframes) {
+      var options = arguments[1];
       if (document.documentElement.hasAttribute(ATTR)) options = instant(options);
       return original.call(this, keyframes, options);
     };

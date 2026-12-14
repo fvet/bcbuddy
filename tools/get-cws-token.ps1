@@ -27,6 +27,31 @@ $ErrorActionPreference = 'Stop'
 $redirect = "http://localhost:$Port/"
 $scope = 'https://www.googleapis.com/auth/chromewebstore'
 
+# Random bytes as base64url without padding: safe in a URL as it stands.
+function ConvertTo-Base64Url([byte[]]$Bytes) {
+  [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+function New-RandomBase64Url {
+  $bytes = New-Object byte[] 32
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  ConvertTo-Base64Url $bytes
+}
+
+# state: only a redirect that carries this value back was started by this run,
+# so another page or process cannot slip its own code onto the loopback port.
+$state = New-RandomBase64Url
+
+# PKCE (S256): the code is worth nothing without the verifier, which never
+# leaves this script until the token exchange.
+$codeVerifier = New-RandomBase64Url
+$sha256 = [System.Security.Cryptography.SHA256]::Create()
+try {
+  $codeChallenge = ConvertTo-Base64Url ($sha256.ComputeHash([System.Text.Encoding]::ASCII.GetBytes($codeVerifier)))
+} finally {
+  $sha256.Dispose()
+}
+
 # access_type=offline asks for a refresh token at all; prompt=consent asks for
 # one again on a repeat run. Without both you get an access token that is dead
 # in an hour and no way to renew it.
@@ -36,7 +61,10 @@ $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth' +
   '&response_type=code' +
   '&access_type=offline' +
   '&prompt=consent' +
-  '&scope=' + [uri]::EscapeDataString($scope)
+  '&scope=' + [uri]::EscapeDataString($scope) +
+  '&state=' + $state +
+  '&code_challenge=' + $codeChallenge +
+  '&code_challenge_method=S256'
 
 $listener = [System.Net.HttpListener]::new()
 $listener.Prefixes.Add($redirect)
@@ -63,13 +91,19 @@ try {
   Write-Host $authUrl
 }
 
+$stateOk = $false
 try {
   $context = $listener.GetContext()   # blocks until Google redirects back
   $code = $context.Request.QueryString['code']
   $failure = $context.Request.QueryString['error']
+  # Ordinal: base64url is case-sensitive, and PowerShell's -eq is not.
+  $stateOk = [string]::Equals([string]$context.Request.QueryString['state'], $state,
+    [System.StringComparison]::Ordinal)
 
-  $message = if ($code) { 'Done. You can close this tab and go back to the terminal.' }
-             else { "Authorisation failed: $failure" }
+  # Everything taken from the request is HTML-encoded before it goes into the page.
+  $message = if (-not $stateOk) { 'Authorisation failed: this response was not started by the script (state mismatch). Run it again.' }
+             elseif ($code) { 'Done. You can close this tab and go back to the terminal.' }
+             else { 'Authorisation failed: ' + [System.Net.WebUtility]::HtmlEncode($failure) }
   $body = [System.Text.Encoding]::UTF8.GetBytes(
     "<!doctype html><meta charset=utf-8><title>BC Buddy</title>" +
     "<body style='font:15px system-ui;padding:2rem'>$message</body>")
@@ -81,12 +115,14 @@ try {
   $listener.Close()
 }
 
+if (-not $stateOk) { throw 'The redirect did not carry the state this script sent, so its code was not used. Run the script again.' }
 if (-not $code) { throw "No authorisation code came back: $failure" }
 
 $response = Invoke-RestMethod -Method Post -Uri 'https://oauth2.googleapis.com/token' -Body @{
   client_id     = $ClientId
   client_secret = $ClientSecret
   code          = $code
+  code_verifier = $codeVerifier
   grant_type    = 'authorization_code'
   redirect_uri  = $redirect
 }
@@ -101,6 +137,7 @@ Write-Host ''
 Write-Host 'CWS_REFRESH_TOKEN:' -ForegroundColor Green
 Write-Host $response.refresh_token
 Write-Host ''
+Write-Host 'The token stays in this terminal''s scrollback: clear it (Clear-Host, or close the window) once you have copied it.' -ForegroundColor Yellow
 Write-Host 'Store it as a repository secret. It does not expire on its own, but'
 Write-Host 'it dies after seven days if the OAuth consent screen is still in'
 Write-Host '"Testing" — set it to "In production" first.'

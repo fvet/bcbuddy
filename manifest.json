@@ -11,6 +11,9 @@
     "managed_schema": "managed_schema.json"
   },
   "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https: data: blob:"
+  },
   "background": {
     "service_worker": "src/background.js"
   },

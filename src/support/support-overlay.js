@@ -253,7 +253,10 @@
         });
       }
 
+      // Only the person at the mouse moves or ends the selection: a page
+      // could otherwise end it with a made-up mouseup at a spot of its choice.
       function onMove(e) {
+        if (!e.isTrusted) return;
         moveCH(e.clientX, e.clientY);
         if (!dragging) return;
         var r = gr(startX, startY, e.clientX, e.clientY);
@@ -269,7 +272,7 @@
       }
 
       function onUp(e) {
-        if (!dragging) return;
+        if (!dragging || !e.isTrusted) return;
         dragging = false;
         var r = gr(startX, startY, e.clientX, e.clientY);
         if (r.w < 10 || r.h < 10) {
