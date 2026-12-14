@@ -3,18 +3,24 @@
 // An AL page can only use the seven styles BC ships. A companion column
 // (captioned `<Field>$CellStyle` or `$RowStyle`, locked so no translation
 // changes the caption) carries a marker as its text instead, e.g.
-// `~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠~`. This module reads that text, applies
+// `fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠`. This module reads that text, applies
 // it to the grid and hides the companion columns. It is off by default and
 // undocumented on purpose (beta); see the switch in the options page.
 //
 // Grammar (anything else gets no styling):
-//   ~key=value;key=value~
+//   key=value;key=value
 //   fg, bg   a colour: #RRGGBB, or a CSS colour name from CSS_NAMES
 //   st       any of B (bold), I (italic), U (underline), S (strikethrough)
-//   pre, suf one emoji (a single pictographic symbol, at most 4 characters)
+//   pre, suf short text shown before / after the value: an emoji, a symbol,
+//            a bracket or a few words, e.g. ⚠  ≈  (  )  (info). At most 20
+//            characters, no control or direction-changing characters, and no
+//            ; (it separates the pairs). A space is put
+//            between the text and the value, except after an opening bracket
+//            and before a closing bracket, % or punctuation, so ( ... ) and
+//            540,00% sit tight against the value.
 // A marker is only styling. Nothing from it becomes HTML or CSS text: colours
-// go through setProperty, emoji through a data attribute read by ::before and
-// ::after, which takes text only.
+// go through setProperty, pre and suf through a data attribute read by ::before
+// and ::after, which takes text only.
 //
 // Rules (match the tests in tests/test-stylemarks.html):
 //   - A marker sets only the properties it names; the rest is BC's own style.
@@ -63,8 +69,14 @@
 
   var FLAGS = { B: 'bold', I: 'italic', U: 'underline', S: 'line-through' };
   var HEX = /^#[0-9A-Fa-f]{6}$/;
-  var EMOJI = /^\p{Extended_Pictographic}️?$/u;
-  var WRAP = /^~[^~]*~$/;
+  // Marker text: no control characters, no line or paragraph separators, no
+  // bidi controls (they could make the value read backwards).
+  var MARK_TEXT = /^[^\p{Cc}\u2028\u2029\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]+$/u;
+  var MARK_MAX = 20;
+  // No gap between a prefix and the value after an opening bracket or quote,
+  // nor between the value and a suffix that is a closing bracket, %, ° or punctuation.
+  var TIGHT_AFTER_PRE = /[\p{Ps}\p{Pi}]$/u;
+  var TIGHT_BEFORE_SUF = /^[\p{Pe}\p{Pf}%\u2030\u00B0,.:!?]/u;
   var MARK_CAPTION = /\$(CellStyle|RowStyle)$/;
   var MIN_CONTRAST = 4.5;
   var COLLAPSE_ID = 'bcb-stylemarks-collapse';
@@ -78,8 +90,9 @@
     return NAME_SET[name] ? name : null;
   }
 
-  function emoji(value) {
-    return value.length <= 4 && EMOJI.test(value) ? value : null;
+  function markText(value) {
+    var t = value.trim();
+    return t && t.length <= MARK_MAX && MARK_TEXT.test(t) ? t : null;
   }
 
   /**
@@ -90,8 +103,7 @@
     var t = String(text == null ? '' : text).trim();
     var out = { ok: true, fg: null, bg: null, st: '', pre: null, suf: null };
     if (t === '') return out;
-    if (!WRAP.test(t)) return { ok: false };
-    var parts = t.slice(1, -1).split(';');
+    var parts = t.split(';');
     for (var i = 0; i < parts.length; i++) {
       var eq = parts[i].indexOf('=');
       if (eq < 1) return { ok: false };
@@ -105,7 +117,7 @@
         if (!value || !/^[BIUS]+$/.test(value)) return { ok: false };
         out.st = value;
       } else if (key === 'pre' || key === 'suf') {
-        var e = emoji(value);
+        var e = markText(value);
         if (!e) return { ok: false };
         out[key] = e;
       } else {
@@ -231,8 +243,11 @@
         atRight: cs.textAlign === 'right' || cs.textAlign === 'end',
         text: ctx.measureText(e.input.value).width,
         gap: gap,
-        pre: e.pre ? ctx.measureText(e.pre).width + gap : 0,
-        suf: e.suf ? ctx.measureText(e.suf).width + gap : 0,
+        // The width of the text plus its gap to the value (none when tight).
+        pre: e.pre ? ctx.measureText(e.pre).width + (e.preTight ? 0 : gap) : 0,
+        suf: e.suf ? ctx.measureText(e.suf).width + (e.sufTight ? 0 : gap) : 0,
+        preGap: e.preTight ? 0 : gap,
+        sufGap: e.sufTight ? 0 : gap,
         width: cell.width,
         padLeft: parseFloat(cs.paddingLeft) || 0,
         padRight: parseFloat(cs.paddingRight) || 0,
@@ -253,10 +268,10 @@
       if (m.atRight) {
         style.setProperty('--bcb-suf-right', px(m.edgeRight + m.padRight));
         style.setProperty('--bcb-pre-left', 'auto');
-        style.setProperty('--bcb-pre-right', px(m.edgeRight + m.padRight + m.suf + m.text + m.gap));
+        style.setProperty('--bcb-pre-right', px(m.edgeRight + m.padRight + m.suf + m.text + m.preGap));
       } else {
         style.setProperty('--bcb-pre-left', px(m.edgeLeft + m.padLeft));
-        style.setProperty('--bcb-suf-left', px(m.edgeLeft + m.padLeft + m.pre + m.text + m.gap));
+        style.setProperty('--bcb-suf-left', px(m.edgeLeft + m.padLeft + m.pre + m.text + m.sufGap));
         style.setProperty('--bcb-suf-right', 'auto');
         if (m.pre) {
           style.setProperty('--bcb-pre-pad', px(m.padLeft + m.pre));
@@ -301,6 +316,8 @@
       clearBg(cell);
       cell.removeAttribute('data-bcb-edit-pre');
       cell.removeAttribute('data-bcb-edit-suf');
+      cell.removeAttribute('data-bcb-edit-pre-tight');
+      cell.removeAttribute('data-bcb-edit-suf-tight');
       cell.removeAttribute('data-bcb-pre-pad');
       cell.removeAttribute('data-bcb-suf-pad');
       for (var p = 0; p < PLACE_PROPS.length; p++) cell.style.removeProperty(PLACE_PROPS[p]);
@@ -313,6 +330,8 @@
         spans[s].style.removeProperty('text-decoration');
         spans[s].removeAttribute('data-bcb-pre');
         spans[s].removeAttribute('data-bcb-suf');
+        spans[s].removeAttribute('data-bcb-pre-tight');
+        spans[s].removeAttribute('data-bcb-suf-tight');
       }
     }
   }
@@ -382,9 +401,20 @@
           // An input has no ::before or ::after, so its cell carries the emoji.
           var editing = span.tagName === 'INPUT';
           var host = editing ? target : span;
-          if (cell.pre) host.setAttribute(editing ? 'data-bcb-edit-pre' : 'data-bcb-pre', cell.pre);
-          if (cell.suf) host.setAttribute(editing ? 'data-bcb-edit-suf' : 'data-bcb-suf', cell.suf);
-          if (editing && (cell.pre || cell.suf)) edits.push({ cell: target, input: span, pre: cell.pre, suf: cell.suf });
+          var preTight = !!cell.pre && TIGHT_AFTER_PRE.test(cell.pre);
+          var sufTight = !!cell.suf && TIGHT_BEFORE_SUF.test(cell.suf);
+          var base = editing ? 'data-bcb-edit-' : 'data-bcb-';
+          if (cell.pre) {
+            host.setAttribute(base + 'pre', cell.pre);
+            if (preTight) host.setAttribute(base + 'pre-tight', '');
+          }
+          if (cell.suf) {
+            host.setAttribute(base + 'suf', cell.suf);
+            if (sufTight) host.setAttribute(base + 'suf-tight', '');
+          }
+          if (editing && (cell.pre || cell.suf)) {
+            edits.push({ cell: target, input: span, pre: cell.pre, suf: cell.suf, preTight: preTight, sufTight: sufTight });
+          }
         }
         if (cell.bg && !selected) setBg(target, cell.bg);
         did = true;
@@ -464,6 +494,8 @@
         ' padding: 0 !important; border: 0 !important; overflow: hidden !important; }\n' +
         'span.stringcontrol-read[data-bcb-pre]::before { content: attr(data-bcb-pre) " "; }\n' +
         'span.stringcontrol-read[data-bcb-suf]::after { content: " " attr(data-bcb-suf); }\n' +
+        'span.stringcontrol-read[data-bcb-pre-tight]::before { content: attr(data-bcb-pre); }\n' +
+        'span.stringcontrol-read[data-bcb-suf-tight]::after { content: attr(data-bcb-suf); }\n' +
         // The row being edited: the emoji lies over the input, which keeps its
         // size; placeMarks moves it next to the text.
         'td[data-bcb-edit-pre], td[data-bcb-edit-suf] { position: relative; }\n' +
