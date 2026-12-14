@@ -66,24 +66,36 @@
 
   /* ---- 1. parser: the grammar, valid and rejected ---------------------- */
   check('parse: empty is no styling', S.parse('').ok, true);
-  check('parse: hex colour', S.parse('~fg=#A4262C~').fg, '#A4262C');
-  check('parse: hex is normalised to upper case', S.parse('~bg=#fff3cd~').bg, '#FFF3CD');
-  check('parse: CSS name', S.parse('~bg=rebeccapurple~').bg, 'rebeccapurple');
-  check('parse: CSS name is case-insensitive', S.parse('~fg=Red~').fg, 'red');
-  check('parse: flags BIUS', S.parse('~st=BIUS~').st, 'BIUS');
-  check('parse: prefix emoji', S.parse('~pre=⚠~').pre, '⚠');
-  check('parse: suffix emoji', S.parse('~suf=🔥~').suf, '🔥');
-  check('parse: combined marker', S.parse('~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥~').ok, true);
-  check('parse: rejects an unknown colour name', S.parse('~fg=notacolour~').ok, false);
-  check('parse: rejects a bad hex value', S.parse('~fg=#GG0000~').ok, false);
-  check('parse: rejects a CSS function', S.parse('~fg=url(x)~').ok, false);
-  check('parse: rejects a flag word', S.parse('~st=bold~').ok, false);
-  check('parse: rejects text as a prefix', S.parse('~pre=hello~').ok, false);
-  check('parse: rejects markup as a prefix', S.parse('~pre=<b>~').ok, false);
-  check('parse: rejects two emoji as a prefix', S.parse('~pre=⚠🔥✔~').ok, false);
-  check('parse: rejects an unknown key', S.parse('~color=red~').ok, false);
-  check('parse: rejects trailing text', S.parse('~fg=red~x').ok, false);
-  check('parse: rejects a missing closing tilde', S.parse('~fg=red').ok, false);
+  check('parse: hex colour', S.parse('fg=#A4262C').fg, '#A4262C');
+  check('parse: hex is normalised to upper case', S.parse('bg=#fff3cd').bg, '#FFF3CD');
+  check('parse: CSS name', S.parse('bg=rebeccapurple').bg, 'rebeccapurple');
+  check('parse: CSS name is case-insensitive', S.parse('fg=Red').fg, 'red');
+  check('parse: flags BIUS', S.parse('st=BIUS').st, 'BIUS');
+  check('parse: prefix emoji', S.parse('pre=⚠').pre, '⚠');
+  check('parse: suffix emoji', S.parse('suf=🔥').suf, '🔥');
+  check('parse: combined marker', S.parse('fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥').ok, true);
+  check('parse: rejects an unknown colour name', S.parse('fg=notacolour').ok, false);
+  check('parse: rejects a bad hex value', S.parse('fg=#GG0000').ok, false);
+  check('parse: rejects a CSS function', S.parse('fg=url(x)').ok, false);
+  check('parse: rejects a flag word', S.parse('st=bold').ok, false);
+  check('parse: text as a prefix', S.parse('pre=hello').pre, 'hello');
+  check('parse: rejects free text ', S.parse('hello').ok, false);
+  check('parse: a ~ is plain text, not a delimiter', S.parse('pre=~').pre, '~');
+  check('parse: the old ~ wrapper is no longer a marker', S.parse('~fg=#605E5C~').ok, false);
+  check('parse: markup is just text, never HTML', S.parse('pre=<b>').pre, '<b>');
+  check('parse: plain symbol prefix', S.parse('pre=≈;st=I;fg=#605E5C').pre, '≈');
+  check('parse: plain symbol suffix', S.parse('suf=◆').suf, '◆');
+  check('parse: arrow suffix', S.parse('suf=⇄').suf, '⇄');
+  check('parse: bracket prefix', S.parse('pre=(').pre, '(');
+  check('parse: bracket suffix', S.parse('suf=)').suf, ')');
+  check('parse: words as a suffix', S.parse('suf=(info)').suf, '(info)');
+  check('parse: a letter is allowed now', S.parse('suf=a').suf, 'a');
+  check('parse: rejects more than 20 characters', S.parse('suf=' + 'x'.repeat(21)).ok, false);
+  check('parse: rejects a direction override', S.parse('suf=\u202Eabc').ok, false);
+  check('parse: rejects an empty suffix', S.parse('suf=').ok, false);
+  check('parse: several emoji as a prefix', S.parse('pre=⚠🔥✔').pre, '⚠🔥✔');
+  check('parse: rejects an unknown key', S.parse('color=red').ok, false);
+  check('parse: rejects trailing text', S.parse('fg=redx').ok, false);
 
   /* ---- 2. contrast: text below 4.5:1 flips to black or white ---------- */
   var yellow = [255, 244, 206];
@@ -116,20 +128,20 @@
     return tr;
   }
   var body = gridMarkers.querySelector('tbody');
-  var rowBgOnly = addRow(body, 1, '47,00', '~bg=#DFF6DD~', '', false);
-  var rowTextOnly = addRow(body, 2, '94,00', '~fg=#A4262C~', '', false);
-  var rowFlags = addRow(body, 3, '141,00', '~st=I~', '', false);
-  var rowRowBg = addRow(body, 4, '188,00', '', '~bg=#FFF4CE~', false);
-  var rowPrefix = addRow(body, 5, '230,00', '~pre=⚠;suf=🔥~', '', false);
-  var rowSelected = addRow(body, 6, '22,00', '~fg=#A4262C;bg=#FFF4CE;st=B~', '', true);
-  var rowMixed = addRow(body, 7, '69,00', '~fg=#A4262C;bg=#FFF4CE;st=B~', '', false);
-  var rowRowBgSelected = addRow(body, 8, '116,00', '', '~bg=#FFF4CE~', true);
+  var rowBgOnly = addRow(body, 1, '47,00', 'bg=#DFF6DD', '', false);
+  var rowTextOnly = addRow(body, 2, '94,00', 'fg=#A4262C', '', false);
+  var rowFlags = addRow(body, 3, '141,00', 'st=I', '', false);
+  var rowRowBg = addRow(body, 4, '188,00', '', 'bg=#FFF4CE', false);
+  var rowPrefix = addRow(body, 5, '230,00', 'pre=⚠;suf=🔥', '', false);
+  var rowSelected = addRow(body, 6, '22,00', 'fg=#A4262C;bg=#FFF4CE;st=B', '', true);
+  var rowMixed = addRow(body, 7, '69,00', 'fg=#A4262C;bg=#FFF4CE;st=B', '', false);
+  var rowRowBgSelected = addRow(body, 8, '116,00', '', 'bg=#FFF4CE', true);
 
   // The duplicate grid: two companions with the same caption; the cell marker must not apply.
   var dupBody = gridDup.querySelector('tbody');
   var dupRow = document.createElement('tr');
   dupRow.setAttribute('aria-selected', 'false');
-  dupRow.innerHTML = '<td>1</td><td><span class="stringcontrol-read">99,00</span></td><td>~bg=#DFF6DD~</td><td>~fg=#107C10~</td>';
+  dupRow.innerHTML = '<td>1</td><td><span class="stringcontrol-read">99,00</span></td><td>bg=#DFF6DD</td><td>fg=#107C10</td>';
   dupBody.appendChild(dupRow);
 
   var paint = S.paintTable(gridMarkers, layout);
@@ -154,7 +166,7 @@
   check('select: a selected row keeps its flags (bold)', span(rowSelected).style.fontWeight, 'bold');
   var selRowStrike = document.createElement('tr');
   selRowStrike.setAttribute('aria-selected', 'true');
-  selRowStrike.innerHTML = '<td>10</td><td><span class="stringcontrol-read">5,00</span></td><td>~st=S~</td><td>x</td><td>~fg=#005A9E;st=S~</td>';
+  selRowStrike.innerHTML = '<td>10</td><td><span class="stringcontrol-read">5,00</span></td><td>st=S</td><td>x</td><td>fg=#005A9E;st=S</td>';
   gridMarkers.querySelector('tbody').appendChild(selRowStrike);
   S.paintTable(gridMarkers, S.markerLayout(gridMarkers));
   check('select: a selected row keeps its row strikethrough', selRowStrike.children[1].querySelector('span').style.textDecoration, 'line-through');
@@ -163,10 +175,10 @@
   // Contrast: only a selected row is checked (against its selection background).
   var whiteSel = document.createElement('tr');
   whiteSel.setAttribute('aria-selected', 'true');
-  whiteSel.innerHTML = '<td>11</td><td><span class="stringcontrol-read">5,00</span></td><td>~fg=#FFFFFF~</td><td>x</td><td></td>';
+  whiteSel.innerHTML = '<td>11</td><td><span class="stringcontrol-read">5,00</span></td><td>fg=#FFFFFF</td><td>x</td><td></td>';
   var whiteUnsel = document.createElement('tr');
   whiteUnsel.setAttribute('aria-selected', 'false');
-  whiteUnsel.innerHTML = '<td>12</td><td><span class="stringcontrol-read">5,00</span></td><td>~fg=#FFFFFF~</td><td>x</td><td></td>';
+  whiteUnsel.innerHTML = '<td>12</td><td><span class="stringcontrol-read">5,00</span></td><td>fg=#FFFFFF</td><td>x</td><td></td>';
   gridMarkers.querySelector('tbody').appendChild(whiteSel);
   gridMarkers.querySelector('tbody').appendChild(whiteUnsel);
   S.paintTable(gridMarkers, S.markerLayout(gridMarkers));
@@ -189,15 +201,19 @@
     liveBody.appendChild(tr);
     return tr;
   }
-  var live1 = liveRow(1, '~bg=#DFF6DD~', '~fg=#005A9E;st=S~');
-  var live4 = liveRow(4, '~st=U~', '~bg=#FFF4CE~');
-  var live5 = liveRow(5, '~pre=⚠;suf=🔥~', '~fg=#005A9E;st=S~');
-  var live14 = liveRow(14, '~fg=#A4262C;bg=#FFF4CE;st=B~', '~fg=#107C10~');
+  var live1 = liveRow(1, 'bg=#DFF6DD', 'fg=#005A9E;st=S');
+  var live4 = liveRow(4, 'st=U', 'bg=#FFF4CE');
+  var live5 = liveRow(5, 'pre=⚠;suf=🔥', 'fg=#005A9E;st=S');
+  var live14 = liveRow(14, 'fg=#A4262C;bg=#FFF4CE;st=B', 'fg=#107C10');
   S.paintTable(liveTable, S.markerLayout(liveTable));
   var liveSpan = function (tr) { return tr.children[1].querySelector('span.stringcontrol-read'); };
   check('live row 1: the cell background is set', getComputedStyle(live1.children[1]).backgroundColor, 'rgb(223, 246, 221)');
   check('live row 1: the row strikethrough is set', liveSpan(live1).style.textDecoration, 'line-through');
   check('live row 4: the cell underline is set (row background is the row style)', liveSpan(live4).style.textDecoration, 'underline');
+  var rowFlags = addRow(body, 90, '1,00', '', 'st=BIU', false);
+  S.paintTable(gridMarkers, S.markerLayout(gridMarkers));
+  var rfs = span(rowFlags);
+  check('row style: bold, italic and underline reach the cells', [rfs.style.fontWeight, rfs.style.fontStyle, rfs.style.textDecoration], ['bold', 'italic', 'underline']);
   check('live row 5: the prefix and suffix are set', [liveSpan(live5).getAttribute('data-bcb-pre'), liveSpan(live5).getAttribute('data-bcb-suf')], ['⚠', '🔥']);
   check('live row 14: the cell text colour wins over the row text colour', liveSpan(live14).style.color, 'rgb(164, 38, 44)');
   check('live row 14: the cell background is set', getComputedStyle(live14.children[1]).backgroundColor, 'rgb(255, 244, 206)');
@@ -208,7 +224,7 @@
   anyTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Description">Description</th><th abbr="Value">Value</th>' +
     '<th abbr="Value$CellStyle">Value$CellStyle</th></tr></thead>' +
     '<tbody><tr aria-selected="false"><td>1</td><td>x</td><td><span class="stringcontrol-read">10,00</span></td>' +
-    '<td>~fg=#A4262C;bg=#FDE7E9;st=B;pre=⚠~</td></tr></tbody>';
+    '<td>fg=#A4262C;bg=#FDE7E9;st=B;pre=⚠</td></tr></tbody>';
   document.body.appendChild(anyTable);
   S.paintTable(anyTable, S.markerLayout(anyTable));
   var anyCell = anyTable.querySelector('tbody tr').children[2];
@@ -223,7 +239,7 @@
   editTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Value">Value</th><th abbr="Value$CellStyle">Value$CellStyle</th>' +
     '<th abbr="Row$RowStyle">Row$RowStyle</th></tr></thead>' +
     '<tbody><tr aria-selected="true"><td>1</td><td><input class="stringcontrol-edit" value="140,00"></td>' +
-    '<td>~fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥~</td><td></td></tr></tbody>';
+    '<td>fg=#A4262C;bg=#FFF4CE;st=B;pre=⚠;suf=🔥</td><td></td></tr></tbody>';
   document.body.appendChild(editTable);
   S.paintTable(editTable, S.markerLayout(editTable));
   var editCell = editTable.querySelector('tbody tr').children[1];
@@ -275,7 +291,7 @@
   document.head.appendChild(ownStyle);
   var clearTable = document.createElement('table');
   clearTable.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Value">Value</th><th abbr="Value$CellStyle">Value$CellStyle</th></tr></thead>' +
-    '<tbody><tr aria-selected="false"><td>1</td><td class="bcb-test-own-clear">10,00</td><td>~bg=#DFF6DD~</td></tr></tbody>';
+    '<tbody><tr aria-selected="false"><td>1</td><td class="bcb-test-own-clear">10,00</td><td>bg=#DFF6DD</td></tr></tbody>';
   document.body.appendChild(clearTable);
   S.paintTable(clearTable, S.markerLayout(clearTable));
   check('own rule: a cell BC makes transparent still takes the marker background', getComputedStyle(clearTable.querySelector('tbody tr').children[1]).backgroundColor, 'rgb(223, 246, 221)');
@@ -298,7 +314,7 @@
   mixed.innerHTML = '<thead><tr><th abbr="Id">Id</th><th abbr="Amount">Amount</th><th abbr="Amount$CellStyle">Amount$CellStyle</th>' +
     '<th abbr="Amount$CellStyle">Amount$CellStyle</th><th abbr="Row$RowStyle">Row$RowStyle</th></tr></thead>' +
     '<tbody><tr aria-selected="false"><td>1</td><td><span class="stringcontrol-read">5,00</span></td>' +
-    '<td>~fg=#A4262C~</td><td>~fg=#107C10~</td><td>~bg=#FFF4CE~</td></tr></tbody>';
+    '<td>fg=#A4262C</td><td>fg=#107C10</td><td>bg=#FFF4CE</td></tr></tbody>';
   document.body.appendChild(mixed);
   var mixedLayout = S.markerLayout(mixed);
   S.paintTable(mixed, mixedLayout);
@@ -327,6 +343,8 @@
   // And the marker document: detach removes what attach added.
   var markWatch = S.attach(document);
   check('attach: the collapse style is added on a page with markers', !!document.getElementById('bcb-stylemarks-collapse'), true);
+  check('attach: header captions get no minimum width, so none sticks out of its column',
+    /thead th > div\.columncaption\s*\{ min-width: 0 !important; \}/.test(document.getElementById('bcb-stylemarks-collapse').textContent), true);
   markWatch.detach();
   check('detach: the collapse style is removed again', !!document.getElementById('bcb-stylemarks-collapse'), false);
 
@@ -335,7 +353,7 @@
   var lines = copy ? copy.split('\n') : [];
   check('copy: header has no marker column', lines[0], 'Id\tAmount\tScenario');
   check('copy: one line per selected row, markers removed', lines.slice(1), ['6\t22,00\tscenario', '8\t116,00\tscenario']);
-  check('copy: no marker text anywhere', copy && copy.indexOf('~') >= 0, false);
+  check('copy: no marker text anywhere', copy && /fg=|bg=|st=/.test(copy), false);
   check('copy: a table without markers gives nothing', S.copyText(gridPlain), null);
   gridMarkers.querySelectorAll('tbody tr').forEach(function (r) { r.setAttribute('aria-selected', 'false'); });
   check('copy: no selected row gives nothing', S.copyText(gridMarkers), null);
@@ -345,7 +363,7 @@
   setTimeout(function () {
     // BC rebuilds the rows inside the same body: replace them and check the new rows are styled.
     while (body.firstChild) body.removeChild(body.firstChild);
-    var r = addRow(body, 9, '10,00', '~bg=#DFF6DD~', '', false);
+    var r = addRow(body, 9, '10,00', 'bg=#DFF6DD', '', false);
     // Styled before any timer: the observer repaints in the microtask after the change.
     Promise.resolve().then(function () {
       check('watcher: a rebuilt row is styled before the next timer (no flash)', getComputedStyle(r.children[1]).backgroundColor, 'rgb(223, 246, 221)');
@@ -367,7 +385,7 @@
         document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: dt }));
         setTimeout(function () {
           check('copy: the clipboard gets marker-free text after the event',
-            written !== null && written.indexOf('~') < 0 && written.split('\n')[0].indexOf('Id') === 0, true);
+            written !== null && !/fg=|bg=|st=/.test(written) && written.split('\n')[0].indexOf('Id') === 0, true);
           check('copy: the copied row is the selected one', written !== null && written.split('\n')[1].indexOf('9\t') === 0, true);
           Object.defineProperty(navigator, 'clipboard', { configurable: true, value: realClipboard });
           copyWatch.detach();
