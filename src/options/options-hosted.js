@@ -11,6 +11,14 @@
       var el = page.el;
       var t = page.t;
 
+      /**
+       * Whether IT decides the shared file address: a valid one by policy, or
+       * an invalid one, which locks the field empty (BCBuddy.invalidPolicyKeys()).
+       */
+      page.urlManaged = function () {
+        return !!state.policyUrl || BCBuddy.invalidPolicyKeys(state.policy).indexOf('sharedConfigUrl') !== -1;
+      };
+
       page.bindHosted = function () {
         // While typing: otherwise the button is still disabled when you click it
         // and nothing happens. HTTP and other schemes stay disabled too.
@@ -18,7 +26,7 @@
           page.updateSyncEnabled(el.hostedUrl.value);
         });
         el.hostedUrl.addEventListener('change', function () {
-          if (state.policyUrl) return;
+          if (page.urlManaged()) return;
           page.trimField(el.hostedUrl);
           if (!page.applyHostedUrl(el.hostedUrl.value, { persist: true })) return;
           page.renderHostedStatus();
@@ -101,7 +109,7 @@
       page.clearSharedRules = function () {
         var hosted = state.settings.hosted;
         // Set by policy: the service worker would turn it straight back on.
-        if (state.policyUrl) return;
+        if (page.urlManaged()) return;
         // Deleting one rule asks first; wiping the whole shared set should not
         // be the one destructive action that goes through on a single click.
         if (!confirm(t('clearSharedConfirm', [hosted.rules.length]))) return;
@@ -171,7 +179,8 @@
         // Checked again on the click: a policy may have arrived since the page
         // was drawn.
         Promise.all([BCBuddy.readPolicy(), page.readInstallType()]).then(function (results) {
-          state.policyUrl = BCBuddy.policyUrl(results[0]);
+          state.policy = results[0] || {};
+          state.policyUrl = BCBuddy.policyUrl(state.policy);
           state.installType = results[1];
           if (!page.samplesAllowed()) {
             page.renderEmptyState();
@@ -217,7 +226,19 @@
         // area switches and Help & feedback win, except what IT or the shared
         // file decides (page.locked()). The service worker puts a locked
         // value back anyway (enforceLocks()), so this is about saying so.
+        // What the file did to the area switches and the helpdesk address,
+        // so a file that turns colours off or sends reports elsewhere says so.
+        var areaNames = { webClientEnabled: 'navWebClient', environmentsEnabled: 'navEnvironments', feedbackEnabled: 'navFeedback' };
+        var before = { email: state.settings.feedbackEmail || '' };
+        Object.keys(areaNames).forEach(function (key) { before[key] = state.settings[key] === true; });
         var result = BCBuddy.applyImported(state.settings, parsed, page.locked());
+        var noticed = '';
+        Object.keys(areaNames).forEach(function (key) {
+          var now = state.settings[key] === true;
+          if (now !== before[key]) noticed += t(now ? 'importAreaOn' : 'importAreaOff', [t(areaNames[key])]);
+        });
+        var email = state.settings.feedbackEmail || '';
+        if (email !== before.email) noticed += email ? t('importFeedbackEmail', [email]) : t('importFeedbackEmailCleared');
         page.save();
         page.renderAreas();
         page.renderFeedback();
@@ -237,7 +258,7 @@
         page.setTransferStatus(
           t('importDone', [parsed.rules.length, page.shorten(source), rules || t('importNone')]) +
           (styles ? t('importStyles', [styles]) : '') +
-          (webClientChanged ? t('importWebClient', [webClientChanged]) : '') +
+          (webClientChanged ? t('importWebClient', [webClientChanged]) : '') + noticed +
           (result.skipped.length ? ' ' + t('importSkippedLocked') : ''), 'ok');
       };
 
@@ -246,9 +267,10 @@
         page.updateSyncEnabled(h.url);
         // Set by policy: the address cannot be changed and the shared rules not
         // cleared. Synchronise stays, to fetch a change right away.
-        var managed = !!state.policyUrl;
+        var managed = page.urlManaged();
         el.hostedUrl.readOnly = managed;
         el.hostedManaged.hidden = !managed;
+        el.hostedManaged.textContent = t(state.policyUrl || !managed ? 'hostedManaged' : 'policyInvalid');
         el.clearShared.hidden = managed;
         // When shared configuration is off, dim the field — like a disabled rule.
         var field = el.hostedUrl.closest('.field');

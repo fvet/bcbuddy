@@ -914,6 +914,7 @@
     var main = done ? 'help-close' : cachedEmail ? 'help-send' : 'help-dl';
     ['help-send', 'help-dl', 'help-close'].forEach(function (id) { $(id).hidden = id !== main; });
     $('help-send').disabled = !ok || !cachedEmail;
+    $('help-sends-to').textContent = cachedEmail && !done ? t('spSendsTo', cachedEmail) : '';
     $('help-dl').disabled = !ok;
     $('help-send-more').disabled = !ok;
     var menu = $('help-send-menu');

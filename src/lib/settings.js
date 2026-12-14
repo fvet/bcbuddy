@@ -128,6 +128,9 @@
     return value == null ? (fallback || '') : String(value).trim();
   }
 
+  // Characters that do not show, or that turn text around, in an address.
+  var INVISIBLE_IN_EMAIL = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\u3164\ufeff\uffa0]/;
+
   // The last sync's error message, shown on the options page. It quotes the
   // server's answer, so it is capped and kept to one plain line.
   var MAX_STATUS_LENGTH = 500;
@@ -477,6 +480,9 @@
   function feedbackEmail(value) {
     var s = str(value);
     if (s.length > MAX_EMAIL_LENGTH) return '';
+    // No invisible or direction-changing characters: they would make an
+    // address look like the helpdesk's while it is another one.
+    if (INVISIBLE_IN_EMAIL.test(s)) return '';
     return /^[^\s@<>()",;:?&=%\/\\]+@[^\s@<>()",;:?&=%\/\\]+$/.test(s) ? s : '';
   }
 
@@ -1510,23 +1516,43 @@
     });
   }
 
+  // The policy keys where an invalid value locks the field empty instead of
+  // being left out: where the shared file comes from, where reports go and
+  // where the urgent notice links to. Otherwise a typo in the policy would
+  // hand those to the user, an imported file or the shared file.
+  var LOCK_EMPTY_KEYS = ['sharedConfigUrl', 'feedbackEmail', 'feedbackUrgentLink'];
+
   /**
-   * The values the policy sets, each checked like any other value. A value
-   * that does not pass is left out rather than locking a field on something
-   * unusable, and so is an empty text. Returns { key: value } for the keys of
-   * POLICY_KEYS that the policy sets validly; sharedConfigUrl already in its
-   * raw form.
+   * The keys of LOCK_EMPTY_KEYS that the policy sets to something that is not
+   * valid (an empty text counts as not set). The options page says so next
+   * to the field, which stays empty and locked until IT corrects it.
+   */
+  function invalidPolicyKeys(policy) {
+    if (!policy || typeof policy !== 'object' || Array.isArray(policy)) return [];
+    var values = policyValues(policy);
+    return LOCK_EMPTY_KEYS.filter(function (key) { return has(values, key) && values[key] === ''; });
+  }
+
+  /**
+   * The values the policy sets, each checked like any other value. Most
+   * values that do not pass are left out rather than locking a field on
+   * something unusable, and so is an empty text; for LOCK_EMPTY_KEYS an
+   * invalid value locks the field empty instead. Returns { key: value } for
+   * the keys of POLICY_KEYS that the policy sets; sharedConfigUrl already in
+   * its raw form, or '' when locked empty.
    */
   function policyValues(policy) {
     var values = {};
     if (!policy || typeof policy !== 'object' || Array.isArray(policy)) return values;
     var url = policyUrl(policy);
     if (url) values.sharedConfigUrl = url;
+    else if (str(policy.sharedConfigUrl)) values.sharedConfigUrl = '';
     AREA_KEYS.concat('feedbackEnabled').forEach(function (key) {
       if (typeof policy[key] === 'boolean') values[key] = policy[key];
     });
     var email = feedbackEmail(policy.feedbackEmail);
     if (email) values.feedbackEmail = email;
+    else if (str(policy.feedbackEmail)) values.feedbackEmail = '';
     // An empty list is a choice (no priority field); one with nothing valid
     // in it is not.
     if (Array.isArray(policy.feedbackPriorities)) {
@@ -1543,6 +1569,7 @@
     });
     var urgentLink = cleanUrgentLink(policy.feedbackUrgentLink);
     if (urgentLink) values.feedbackUrgentLink = urgentLink;
+    else if (str(policy.feedbackUrgentLink)) values.feedbackUrgentLink = '';
     return values;
   }
 
@@ -1589,6 +1616,11 @@
     if (values.sharedConfigUrl) {
       settings.hosted.url = values.sharedConfigUrl;
       settings.hosted.active = true;
+    } else if (has(values, 'sharedConfigUrl')) {
+      // An invalid address in the policy: no shared file at all, rather
+      // than one the user or anyone else picks.
+      settings.hosted.url = '';
+      settings.hosted.active = false;
     }
     AREA_KEYS.concat(FEEDBACK_KEYS).forEach(function (key) {
       if (has(values, key)) settings[key] = copy(values[key]);
@@ -1649,6 +1681,7 @@
   BCBuddy.readPolicy = readPolicy;
   BCBuddy.applyPolicy = applyPolicy;
   BCBuddy.policyValues = policyValues;
+  BCBuddy.invalidPolicyKeys = invalidPolicyKeys;
   BCBuddy.lockedKeys = lockedKeys;
   BCBuddy.applySharedLocks = applySharedLocks;
   BCBuddy.enforceLocks = enforceLocks;

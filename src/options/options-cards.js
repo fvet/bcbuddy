@@ -236,6 +236,16 @@
             valueInput.removeAttribute('aria-invalid');
             valueInput.removeAttribute('title');
           }
+          // A negative condition on the company or tenant also matches while
+          // BC Buddy cannot tell them (on-prem without ?company=, BC online
+          // before the page shows it). Matching stays as it is; say so.
+          var hint = row.querySelector('[data-cond-hint]');
+          if (hint) {
+            var blindSpot = hasValue && !problem && (cond.field === 'company' || cond.field === 'tenant') &&
+              (cond.op === 'notContains' || (cond.op === 'regex' && BCBuddy.safeRegexTest(String(cond.value).trim(), '')));
+            hint.textContent = blindSpot ? t(cond.field === 'company' ? 'conditionUnknownCompany' : 'conditionUnknownTenant') : '';
+            hint.hidden = !blindSpot;
+          }
           dot.className = 'dot-indicator ' +
             (!hasValue ? '' : (condMatches ? 'dot-indicator--on' : 'dot-indicator--off'));
           dot.title = condLabel;

@@ -61,8 +61,12 @@ give it a value to set it and lock it.
 | `feedbackUrgentLink` | String | A link on that message: an `https://` address, or `tel:` with a phone number |
 | `feedbackTranslations` | Subkeys `en`, `nl`, `fr` | The priorities, subjects and message in more than one language; see [below](#texts-in-more-than-one-language) |
 
-A value BC Buddy cannot accept, such as an address that is not one email
-address, is ignored, and that setting stays free.
+A value BC Buddy cannot accept is ignored, and that setting stays free.
+Three settings are the exception: `sharedConfigUrl`, `feedbackEmail` and
+`feedbackUrgentLink`. A value there that BC Buddy cannot accept, such as an
+address that is not one email address, locks the setting empty until you
+correct it: no shared file, no helpdesk address, no link. The settings page
+says so next to the field.
 
 #### Texts in more than one language
 
@@ -173,7 +177,8 @@ shared rules stay.
 
 ## Good to know
 
-- The address must start with `https://`; any other value is ignored.
+- The address must start with `https://`. Any other value turns the shared
+  file off until you correct it.
 - BC Buddy downloads the file without signing in, so it cannot sit behind a
   SharePoint or OneDrive login. Anyone who has the address can read it,
   environment names and tenant IDs included.

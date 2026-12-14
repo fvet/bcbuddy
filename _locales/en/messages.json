@@ -107,6 +107,10 @@
     "message": "Set by your organisation.",
     "description": "Under the shared file URL when IT set it by browser policy; the field cannot be changed."
   },
+  "policyInvalid": {
+    "message": "Your organisation's policy sets an invalid value here, so it stays empty until IT corrects it.",
+    "description": "Under a locked field whose browser policy value is not valid (e.g. a mistyped email address)."
+  },
   "statusSyncError": {
     "message": "Last attempt ($1) failed: $2",
     "description": "$1 is a date and time, $2 the error message."
@@ -185,6 +189,14 @@
   "conditionsHeading": { "message": "Conditions" },
   "addCondition": { "message": "Add condition" },
   "conditionRepeated": { "message": "This condition is already in the rule above, so it adds nothing." },
+  "conditionUnknownCompany": {
+    "message": "This condition also matches while BC Buddy cannot tell the company, for example on-prem without ?company= in the address. Where you can, name what the company is rather than what it is not.",
+    "description": "Hint under a 'does not contain' or RegEx condition on the company. ?company= is part of an address and stays as it is."
+  },
+  "conditionUnknownTenant": {
+    "message": "This condition also matches while BC Buddy cannot tell the tenant, for example on-prem without ?tenant= in the address. Where you can, name what the tenant is rather than what it is not.",
+    "description": "Hint under a 'does not contain' or RegEx condition on the tenant. ?tenant= is part of an address and stays as it is."
+  },
   "removeCondition": { "message": "Remove condition" },
   "conditionValuePlaceholder": {
     "message": "e.g. Sandbox, CRONUS BE or a full URL",
@@ -423,6 +435,22 @@
   "importWebClient": {
     "message": " Web client: $1 setting(s) changed.",
     "description": "Appended to importDone, which is why it starts with a space. $1 is how many switches or sliders on the Web client panel (see webClientHeading) the file changed."
+  },
+  "importAreaOn": {
+    "message": " $1 is now on.",
+    "description": "Appended to importDone, which is why it starts with a space. $1 is an area name: navWebClient, navEnvironments or navFeedback."
+  },
+  "importAreaOff": {
+    "message": " $1 is now off.",
+    "description": "Appended to importDone, which is why it starts with a space. $1 is an area name: navWebClient, navEnvironments or navFeedback."
+  },
+  "importFeedbackEmail": {
+    "message": " Reports now go to $1.",
+    "description": "Appended to importDone, which is why it starts with a space. $1 is the helpdesk email address the file set."
+  },
+  "importFeedbackEmailCleared": {
+    "message": " The helpdesk address was removed.",
+    "description": "Appended to importDone, which is why it starts with a space."
   },
   "importSkippedLocked": {
     "message": "Some settings are set by your organisation and were not changed.",
@@ -1082,6 +1110,10 @@
   "spErrorDetails": {
     "message": "Error details",
     "description": "Label above the error details Business Central copied, in the panel and in the report. They come from the error dialog."
+  },
+  "spSendsTo": {
+    "message": "Sends to $1",
+    "description": "Under the Email button: $1 is the helpdesk address the report goes to."
   },
   "spEditOtherSite": {
     "message": "Go back to the page this screenshot was taken on to draw on it.",

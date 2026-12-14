@@ -3,7 +3,7 @@
   "properties": {
     "sharedConfigUrl": {
       "title": "Shared configuration URL",
-      "description": "HTTPS address of the shared bc-buddy.json. BC Buddy keeps it in sync daily and users cannot change or clear it.",
+      "description": "HTTPS address of the shared bc-buddy.json. BC Buddy keeps it in sync daily and users cannot change or clear it. Any other value turns the shared file off until it is corrected.",
       "type": "string"
     },
     "webClientEnabled": {
@@ -23,7 +23,7 @@
     },
     "feedbackEmail": {
       "title": "Help & feedback email address",
-      "description": "The one address reports are sent to. An invalid address is ignored.",
+      "description": "The one address reports are sent to. An invalid address leaves reports without an address until it is corrected.",
       "type": "string"
     },
     "feedbackPriorities": {
@@ -56,7 +56,7 @@
     },
     "feedbackUrgentLink": {
       "title": "Help & feedback link for urgent problems",
-      "description": "Optional link on that message: an https:// address (at most 500 characters) or tel: with a phone number (digits, spaces, + ( ) - . only).",
+      "description": "Optional link on that message: an https:// address (at most 500 characters) or tel: with a phone number (digits, spaces, + ( ) - . only). Any other value leaves the message without a link until it is corrected.",
       "type": "string"
     },
     "feedbackTranslations": {

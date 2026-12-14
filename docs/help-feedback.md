@@ -99,7 +99,8 @@ to leave the screenshot out.
 ### 3. Send it
 
 Click **Email**. BC Buddy creates the email, with the screenshots inside, and
-opens it in your email app. Check it and click **Send**.
+opens it in your email app. Check it and click **Send**. The address it goes
+to is shown under the button.
 
 The first time, Chrome or Edge asks whether BC Buddy may open the files it
 downloads. Say yes, and from then on the email opens by itself. Said no? Then

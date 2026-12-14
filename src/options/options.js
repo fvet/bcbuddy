@@ -120,8 +120,11 @@
         control.readOnly = on;
       }
     });
+    // An invalid policy value locks its field empty; the note says why.
+    var invalid = BCBuddy.invalidPolicyKeys(page.state.policy);
     document.querySelectorAll('[data-lock-note]').forEach(function (note) {
       note.hidden = !has(note.dataset.lockNote);
+      note.textContent = t(invalid.indexOf(note.dataset.lockNote) !== -1 ? 'policyInvalid' : 'hostedManaged');
     });
   };
 
@@ -560,7 +563,7 @@
    */
   page.samplesAllowed = function () {
     var type = page.state.installType;
-    return !page.state.policyUrl && (type === 'normal' || type === 'development');
+    return !page.urlManaged() && (type === 'normal' || type === 'development');
   };
 
   /** Resolves to how BC Buddy was installed, or '' when that cannot be told. */

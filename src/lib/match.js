@@ -69,6 +69,21 @@
    * BC SaaS:   https://businesscentral.dynamics.com/{tenant}/{environment}?company=CRONUS%20BE&page=1
    * BC onprem: https://server/BC240/?company=CRONUS%20BE&tenant=default
    */
+  /**
+   * A query parameter by name in any case: BC reads ?Company= and ?COMPANY=
+   * as well, so an address spelled that way names the company too. The exact
+   * spelling wins when both are there.
+   */
+  function queryParam(u, name) {
+    var exact = u.searchParams.get(name);
+    if (exact !== null) return exact;
+    var found = '';
+    u.searchParams.forEach(function (value, key) {
+      if (!found && key.toLowerCase() === name) found = value;
+    });
+    return found;
+  }
+
   function parseUrl(href) {
     var ctx = {
       url: String(href || ''),
@@ -92,7 +107,7 @@
     ctx.isbc = BC_HOST_RE.test(u.hostname);
     // searchParams already decodes. Decoding again would read a + as a space
     // (R%2BD becomes "R D") and a literal %20 in a name as a space.
-    ctx.company = u.searchParams.get('company') || '';
+    ctx.company = queryParam(u, 'company');
 
     var segs = u.pathname.split('/').filter(Boolean).map(safeDecode);
     if (segs.length) {
@@ -107,7 +122,7 @@
         ctx.environment = segs[0];
       }
     }
-    var qTenant = u.searchParams.get('tenant');
+    var qTenant = queryParam(u, 'tenant');
     if (qTenant) ctx.tenant = qTenant;
 
     // BC online without an environment in the address opens the tenant's

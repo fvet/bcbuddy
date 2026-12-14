@@ -132,7 +132,8 @@ To load a file once, without daily updates, use **Import / export** →
   yours.
 
 An import never changes a setting marked *Set by your organisation*. The page
-says so when the file held one.
+says so when the file held one, and names what the file switched on or off
+and the helpdesk address it set.
 
 ## For IT departments
 
