@@ -1133,12 +1133,15 @@
   /* --------------------------------------------------------- error report */
 
   /**
-   * The Report a problem link in BC's error dialogs; see errorreport.js. In
-   * every frame: the dialogs are in the client frame. Attached once, so this
-   * costs one comparison per apply().
+   * The Report a problem link in BC's error dialogs and field popups; see
+   * errorreport.js. In every frame: they are in the client frame. Not in an
+   * installed app, which has no side panel for the report; a tab can move in
+   * or out of one without reloading, so it is asked each time. Attached once,
+   * so this costs one media query and one comparison per apply().
    */
   function applyErrorReport() {
-    var want = BCBuddy.feedbackOn(state.settings) && state.webClient;
+    var want = BCBuddy.feedbackOn(state.settings) && state.webClient &&
+      !BCBuddy.ErrorReport.isAppWindow(window);
     if (want === !!state.errorReport) return;
     if (state.errorReport) state.errorReport.detach();
     state.errorReport = want ? BCBuddy.ErrorReport.attach(document, {

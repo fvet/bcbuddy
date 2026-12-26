@@ -52,7 +52,9 @@
 //   in the message box. While it runs, `html[data-bcb-capturing]` hides BC's
 //   menu so it does not flash or end up in the shot. Gated on Help & feedback
 //   and `state.webClient`; no new permission. If BC changes the dialog, the
-//   link is simply not added.
+//   link is simply not added. The popup of a field with an error
+//   (`.ms-nav-customtooltip`) gets the same link. An installed app window has
+//   no side panel, so there neither is added.
 // - **Priorities.** `feedbackPriorities` is the only list (none built in). The
 //   last value is the urgent one: while it is picked, `feedbackUrgentText` shows
 //   above the field, with `feedbackUrgentLink` as `https:` or `tel:` only.

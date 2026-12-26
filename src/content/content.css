@@ -462,6 +462,11 @@ html[data-bcb-keys-open][data-bcb-keys-collapsed] { --bcb-keys-w: 44px; }
 .bcb-error-link > svg { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
 .bcb-error-link > span { display: inline; height: auto; min-height: 0; margin: 0; padding: 0; line-height: inherit; }
 
+/* The same link in a field's error popup: on the left of its row of buttons,
+   which BC keeps narrow and to the right. */
+.bcb-error-row { margin-left: 0 !important; width: 100%; align-items: center !important; }
+.bcb-error-row > .bcb-error-link { float: none; flex: none; margin: 0 auto 0 -6px; }
+
 /* While the details are copied, BC's Share details menu opens for a moment;
    it stays out of sight, and out of the screenshot. */
 html[data-bcb-capturing] .fui-MenuPopover { visibility: hidden !important; }

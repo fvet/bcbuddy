@@ -11,6 +11,11 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- **Report a problem from a field with an error.** The popup that explains
+  what is wrong with a field now has a **Report a problem** link, as error
+  messages have.
+- When Business Central runs as an installed app, error messages no longer
+  show **Report a problem**: the app has no side panel for the report.
 - **Copy values** now also works on read-only text on a card, such as
   **Contact Name** on a customer. Before, only links on a card had the icon.
 - The side panel's grey lines under each entry and the key labels in its
