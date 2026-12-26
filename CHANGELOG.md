@@ -13,6 +13,12 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 - **Copy values** now also works on read-only text on a card, such as
   **Contact Name** on a customer. Before, only links on a card had the icon.
+- The side panel's grey lines under each entry and the key labels in its
+  shortcut list are a little larger, so they are easier to read.
+- In the keyboard shortcuts, a second key combination after a **/** now starts
+  on its own line.
+- The keyboard shortcuts in the side panel no longer flash while you click
+  around in Business Central.
 
 <!-- --8<-- [start:released] -->
 
