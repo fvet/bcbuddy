@@ -128,4 +128,5 @@ shared rule from whoever can edit that file.
 - **Check it.** Before calling a change done, ask what a page could do by
   crafting DOM, firing events or choosing its URL, and what a shared file
   could do with the worst values its fields allow. Run `tests/run-tests.ps1`.
-  Run `/security-review` on the branch before it is merged.
+  Run `/security-review` on the branch and fix what it finds before opening its
+  pull request.
