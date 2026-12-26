@@ -1,5 +1,6 @@
 /*
- * BC Buddy - "Report a problem" in Business Central's error dialog.
+ * BC Buddy - "Report a problem" in Business Central's error dialog and in the
+ * popup of a field with an error.
  *
  * An error dialog (div.spa-dialog in a div.spa-container) has a Share details
  * menu whose first entry, Copy error details, puts everything a helpdesk needs
@@ -17,10 +18,15 @@
  * page, which is why the link is in the page and not in the side panel. The
  * clipboard is overwritten: it is BC's own copy.
  *
+ * A field's error popup (div.ms-nav-customtooltip, also a child of the
+ * .spa-container) has the same Share details menu, inside the popup. It gets the
+ * same link, on the left of the popup's row of buttons.
+ *
  * Cost: one childList observer per .spa-container, as the dropdown sizer has.
  * A new dialog gets a short-lived observer on itself (a dozen elements, for a
- * few seconds) until its Share details button is there. Nothing runs per row,
- * scroll or keystroke.
+ * few seconds) until its Share details button is there. A field popup is
+ * watched the same way, for as long as BC keeps it, in case BC redraws it.
+ * Nothing runs per row, scroll or keystroke.
  *
  * The text read from the clipboard is data from the page: it is capped here
  * and everywhere it goes after, and only ever shown with textContent.
@@ -39,8 +45,14 @@
   var ITEM_SEL = '.fui-MenuPopover [role="menuitem"]';
   // Share via Teams and Ask Copilot are not what we want to click.
   var NOT_COPY_RE = /teams|copilot/i;
+  // The popup of a field with an error, its message and its row of buttons.
+  var TIP_CLASS = 'ms-nav-customtooltip';
+  var TIP_CAPTION_SEL = '.ms-cui-validationerror-tooltip .ms-cui-tooltip-description';
+  var TIP_ROW_SEL = '.ms-cui-validationerror-tooltip .ms-nav-validationerror-browsersideactions-container';
 
   var LINK_CLASS = 'bcb-error-link';
+  // On the popup's row of buttons, which then spans the popup.
+  var ROW_CLASS = 'bcb-error-row';
   var MARK = 'data-bcb-error-link';
   // On <html> while we copy: content.css hides BC's menu so it does not flash.
   var CAPTURING = 'data-bcb-capturing';
@@ -59,10 +71,28 @@
     return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
   }
 
+  // Business Central as an installed app. Such a window has no side panel, so
+  // there the link would lead nowhere. Full screen is not in the list: an
+  // ordinary tab reports that too.
+  var APP_WINDOW_QUERY = '(display-mode: standalone), (display-mode: minimal-ui), ' +
+    '(display-mode: window-controls-overlay)';
+
+  /** The page is in an installed app's window. */
+  function isAppWindow(win) {
+    return !!(win && win.matchMedia && win.matchMedia(APP_WINDOW_QUERY).matches);
+  }
+
   /** The dialog is an error dialog with a Share details menu. */
   function isErrorDialog(node) {
     return node.nodeType === 1 && node.classList.contains(DIALOG_CLASS) &&
       !!node.querySelector(CAPTION_SEL) && !!node.querySelector(SHARE_SEL);
+  }
+
+  /** The Share details button of a field's error popup, or null. */
+  function tipShare(node) {
+    if (node.nodeType !== 1 || !node.classList.contains(TIP_CLASS)) return null;
+    var row = node.querySelector(TIP_ROW_SEL);
+    return row ? row.querySelector('button.fui-MenuButton') : null;
   }
 
   /** The entry that copies: the first one that is not Teams or Copilot. */
@@ -74,7 +104,7 @@
   }
 
   /**
-   * Starts adding the link to the error dialogs in this document.
+   * Starts adding the link to the error dialogs and field popups in this document.
    * options.t(key) gives a text, options.shot() asks the service worker for a
    * screenshot and resolves when it has one, options.report({ message,
    * details }) hands the result to the service worker, which opens the panel.
@@ -87,6 +117,7 @@
     var containers = new win.MutationObserver(onContainers);
     var dialogs = new win.MutationObserver(onDialogs);
     var waiting = [];
+    var tips = new Map();
 
     if (doc.body) start();
     else doc.addEventListener('DOMContentLoaded', start, { once: true });
@@ -113,6 +144,8 @@
 
     function onDialogs(mutations) {
       for (var i = 0; i < mutations.length; i++) {
+        var removed = mutations[i].removedNodes;
+        for (var k = 0; k < removed.length; k++) unwatchTip(removed[k]);
         var added = mutations[i].addedNodes;
         for (var j = 0; j < added.length; j++) prepare(added[j]);
       }
@@ -120,7 +153,9 @@
 
     /** A new dialog: the link now, or as soon as BC has drawn Share details. */
     function prepare(node) {
-      if (node.nodeType !== 1 || !node.classList.contains(DIALOG_CLASS)) return;
+      if (node.nodeType !== 1) return;
+      if (node.classList.contains(TIP_CLASS)) { watchTip(node); return; }
+      if (!node.classList.contains(DIALOG_CLASS)) return;
       if (place(node)) return;
       var watcher = new win.MutationObserver(function () {
         if (detached || place(node)) stop();
@@ -136,6 +171,68 @@
       watcher.observe(node, { childList: true, subtree: true });
     }
 
+    /** A field popup: the link now, and again should BC redraw its buttons. */
+    function watchTip(tip) {
+      if (tips.has(tip)) return;
+      var watcher = new win.MutationObserver(function () {
+        if (!detached) decorate(tip);
+      });
+      tips.set(tip, watcher);
+      watcher.observe(tip, { childList: true, subtree: true });
+      decorate(tip);
+    }
+
+    function unwatchTip(node) {
+      var watcher = tips.get(node);
+      if (!watcher) return;
+      watcher.disconnect();
+      tips.delete(node);
+    }
+
+    function decorate(tip) {
+      var share = tipShare(tip);
+      if (!share || tip.querySelector('[' + MARK + ']')) return;
+      var row = tip.querySelector(TIP_ROW_SEL);
+      var link = makeLink(share, function () { run(tip, share, TIP_CAPTION_SEL); });
+      row.classList.add(ROW_CLASS);
+      row.insertBefore(link, row.firstChild);
+    }
+
+    /** The Report a problem link, for a dialog or a field popup. */
+    function makeLink(share, action) {
+      var link = doc.createElement('button');
+      link.type = 'button';
+      link.className = LINK_CLASS;
+      link.setAttribute(MARK, '');
+      var label = doc.createElement('span');
+      label.textContent = options.t('bpBug');
+      var icon = peopleIcon();
+      if (icon) link.appendChild(icon);
+      link.appendChild(label);
+      // The colour of the icons and text beside it, so a theme follows.
+      link.style.color = win.getComputedStyle(share.querySelector('svg') || share).color;
+      arm(link, action);
+      return link;
+    }
+
+    function peopleIcon() {
+      return BCBuddy.Shortcuts && BCBuddy.Shortcuts.peopleSvg ? BCBuddy.Shortcuts.peopleSvg(doc) : null;
+    }
+
+    /** A real click on our button runs the action; the focus stays where it is. */
+    function arm(button, action) {
+      // A field popup belongs to the field with the focus: taking it may close it.
+      button.addEventListener('mousedown', function (event) { event.preventDefault(); });
+      button.addEventListener('click', function (event) {
+        if (!event.isTrusted) return;
+        // Not when the page has stretched it or made it see-through (match.js).
+        if (typeof BCBuddy.clickTargetIntact === 'function' && !BCBuddy.clickTargetIntact(button)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        action();
+      });
+    }
+
     /** Puts the link on the Share details row. True when it is there. */
     function place(dialog) {
       if (dialog.querySelector('[' + MARK + ']')) return true;
@@ -144,35 +241,17 @@
       var provider = share.closest(PROVIDER_SEL);
       if (!provider) return false;
 
-      var link = doc.createElement('button');
-      link.type = 'button';
-      link.className = LINK_CLASS;
-      link.setAttribute(MARK, '');
-      var label = doc.createElement('span');
-      label.textContent = options.t('bpBug');
-      var icon = BCBuddy.Shortcuts && BCBuddy.Shortcuts.peopleSvg ? BCBuddy.Shortcuts.peopleSvg(doc) : null;
-      if (icon) link.appendChild(icon);
-      link.appendChild(label);
-      // The same colour as Share details next to it, so a theme follows.
-      link.style.color = win.getComputedStyle(share).color;
-      link.addEventListener('click', function (event) {
-        if (!event.isTrusted) return;
-        // Not when the page has stretched it or made it see-through (match.js).
-        if (typeof BCBuddy.clickTargetIntact === 'function' && !BCBuddy.clickTargetIntact(link)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        run(dialog, share);
-      });
+      var link = makeLink(share, function () { run(dialog, share, CAPTION_SEL); });
       // First in the row, floated to the right: BC's own button keeps its place.
       provider.insertBefore(link, provider.firstChild);
       return true;
     }
 
     /** The whole job, from the user's click. */
-    function run(dialog, share) {
+    function run(box, share, captionSel) {
       if (busy || detached) return;
       busy = true;
-      var caption = dialog.querySelector(CAPTION_SEL);
+      var caption = box.querySelector(captionSel);
       var message = clean(caption ? (caption.textContent || caption.getAttribute('title') || '') : '', MAX_MESSAGE);
       doc.documentElement.setAttribute(CAPTURING, '');
 
@@ -191,8 +270,9 @@
     }
 
     /**
-     * Opens Share details, clicks Copy error details and reads what BC
-     * copied. Resolves '' when anything is not as expected.
+     * Opens Share details if it is not open yet, clicks Copy error details and
+     * reads what BC copied. An open menu is used as it is.
+     * Resolves '' when anything is not as expected.
      */
     function copyDetails(share) {
       return new Promise(function (resolve) {
@@ -223,7 +303,7 @@
         win.addEventListener('copy', onWindowCopy, true);
 
         timer = setTimeout(finish, MENU_WAIT_MS + COPY_WAIT_MS);
-        share.click();
+        if (share.getAttribute('aria-expanded') !== 'true') share.click();
         var started = Date.now();
         (function pick() {
           if (finished) return;
@@ -241,7 +321,11 @@
       dialogs.disconnect();
       waiting.forEach(function (watcher) { watcher.disconnect(); });
       waiting = [];
+      tips.forEach(function (watcher) { watcher.disconnect(); });
+      tips.clear();
       doc.documentElement.removeAttribute(CAPTURING);
+      var rows = doc.querySelectorAll('.' + ROW_CLASS);
+      for (var r = 0; r < rows.length; r++) rows[r].classList.remove(ROW_CLASS);
       var links = doc.querySelectorAll('[' + MARK + ']');
       for (var i = 0; i < links.length; i++) links[i].remove();
     }
@@ -256,6 +340,8 @@
     MAX_DETAILS: MAX_DETAILS,
     clean: clean,
     isErrorDialog: isErrorDialog,
+    tipShare: tipShare,
+    isAppWindow: isAppWindow,
     pickCopyItem: pickCopyItem,
     attach: attach
   };

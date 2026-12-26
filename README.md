@@ -106,7 +106,8 @@ of each step, draw an arrow or blur what is private, and click **Email**: BC
 Buddy creates the email to your helpdesk, with the screenshots, the company
 and the environment already in it. On an error message, click **Report a
 problem** next to **Share details**: the screenshot and the error details are
-then in the report already.
+then in the report already. The popup of a field with an error has the same,
+at its bottom left.
 
 It starts off. Your IT department switches it on and sets the helpdesk
 address, or you do it yourself under **Help & feedback** on the settings page.

@@ -1255,6 +1255,20 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
     check('error report: a dialog without a message is not an error dialog', ER.isErrorDialog(dlg), false);
     dlg.innerHTML = '<p class="error-dialog-caption">x</p><div class="error-dialog-troubleshoot-container"><button class="fui-MenuButton"></button></div>';
     check('error report: message and Share details make an error dialog', ER.isErrorDialog(dlg), true);
+    function inMode(mode) {
+      return { matchMedia: function (q) { return { matches: q.indexOf('(display-mode: ' + mode + ')') !== -1 }; } };
+    }
+    check('error report: an installed app window is recognised',
+      ['standalone', 'minimal-ui', 'window-controls-overlay'].map(function (m) { return ER.isAppWindow(inMode(m)); }),
+      [true, true, true]);
+    check('error report: a tab, full screen or not, is not an app window',
+      ['browser', 'fullscreen'].map(function (m) { return ER.isAppWindow(inMode(m)); }), [false, false]);
+    var tip = document.createElement('div');
+    tip.className = 'ms-nav-customtooltip';
+    tip.innerHTML = '<div class="ms-cui-validationerror-tooltip"><div class="ms-nav-validationerror-browsersideactions-container"></div></div>';
+    check('error report: a field popup without Share details is left alone', ER.tipShare(tip), null);
+    tip.querySelector('.ms-nav-validationerror-browsersideactions-container').innerHTML = '<button class="fui-MenuButton"></button>';
+    check('error report: a field popup with Share details is found', !!ER.tipShare(tip), true);
   })();
 
   // dropdown size: a slider step per direction, step 1 = BC standard

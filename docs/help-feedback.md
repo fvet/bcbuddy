@@ -31,13 +31,18 @@ the start.
 ## From an error message
 
 When Business Central shows an error, **Report a problem** sits on the right of
-**Share details** in the message. Click it and the report opens with:
+**Share details** in the message. On a field with an error, the popup that
+explains it has **Report a problem** at the bottom left. Click it and the
+report opens with:
 
 - a screenshot of the error as a step,
 - the error message as that step's text, and
 - the details Business Central gives under **Share details** > **Copy error
   details**: the session IDs, the time and, for errors in the application's
   code, the call stack. They are folded under the step; open them to read.
+
+When Business Central runs as an installed app, this link is not shown: the
+app has no side panel for the report.
 
 You no longer have to copy and paste them yourself. Your helpdesk gets what it
 needs to find the error. Add what you were doing, then send the report as

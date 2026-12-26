@@ -26,7 +26,7 @@ src/
   lib/factbox.js       hide the FactBox pane on BC's own toggle
   lib/copyvalues.js    copy values: the copy icon on read-only values
   lib/weeknumbers.js   week numbers in the date picker
-  lib/errorreport.js   Report a problem link in BC's error dialogs
+  lib/errorreport.js   Report a problem in BC's error dialogs and field error popups
   lib/shortcuts.js     the BC Buddy icon in the top bar, the docked
                        shortcuts panel and the feed for the side panel
   sidepanel/           the browser side panel: start view and keyboard
