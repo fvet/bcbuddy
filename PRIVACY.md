@@ -44,7 +44,7 @@ the email subjects). Your IT department sets them; BC Buddy only reads them.
 
 ## Report a problem
 
-When you open *Help & feedback* in the browser's side panel and add a
+When you open *Help & feedback* in the BC Buddy panel and add a
 screenshot, BC Buddy captures the visible part of the tab in front. The
 screenshots, your text and the details of the page (date and time, tenant,
 environment, company, page title and address, browser) stay in your browser while you
@@ -83,10 +83,6 @@ to it.
   open it in your email app in one click. BC Buddy only uses them for the
   file it just made: it does not read or change your other downloads. If you
   say no, the file is downloaded the normal way and you open it yourself.
-- `sidePanel` - show the keyboard shortcuts for the Business Central page
-  you are on, and *Help & feedback*, in the browser's side panel. The panel
-  only shows what the extension reads from that page and what you add;
-  nothing leaves your computer.
 - host permissions (`<all_urls>`) - rules may match any URL, because a
   Business Central on-premises server runs on your own host name, and your
   shared configuration file can be hosted anywhere. The extension only uses

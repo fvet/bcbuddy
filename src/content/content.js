@@ -120,7 +120,7 @@
     shortcuts: null,
     // Style markers (stylemarks.js): the watcher on the grid, while the switch is on.
     styleMarks: null,
-    // Browser side panels showing this tab's shortcuts: [{ port, stop }].
+    // Docked panels showing this tab's shortcuts: [{ port, stop }].
     panelPorts: [],
     // The language picked on the options page has been looked up (see
     // applyLanguage()).
@@ -243,9 +243,27 @@
     if (IS_TOP) {
       try {
         chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
-          if (!message || !sender || sender.id !== chrome.runtime.id || sender.tab) return;
+          if (!message || !sender || sender.id !== chrome.runtime.id) return;
+          // The panel is our own page in a frame of this tab, so it has
+          // a tab; so would another content script, which cannot send this.
+          if (sender.tab && String(sender.url || '').indexOf(chrome.runtime.getURL('/')) !== 0) return;
+          if (message.type === 'bcb:dock-capturing') {
+            if (state.dock) state.dock.setCapturing(!!message.on);
+            // Answer once the page has been painted without the panel.
+            requestAnimationFrame(function () { setTimeout(function () { sendResponse(true); }, 50); });
+            return true;
+          }
+          if (message.type === 'bcb:dock-close' || message.type === 'bcb:dock-fold') {
+            if (state.dock) state.dock[message.type === 'bcb:dock-close' ? 'close' : 'fold']();
+            return;
+          }
+          // An error report is waiting (background.js).
+          if (message.type === 'bcb:dock-show') {
+            showDock();
+            return;
+          }
           if (message.type === 'bcb:toggle-shortcuts') {
-            if (state.shortcuts) state.shortcuts.toggle();
+            toggleShortcutsPanel();
           } else if (message.type === 'bcb:support-context') {
             // The Help & feedback panel asks where the tab is: whether this
             // is Business Central (it only draws on BC pages) and the
@@ -1134,14 +1152,13 @@
 
   /**
    * The Report a problem link in BC's error dialogs and field popups; see
-   * errorreport.js. In every frame: they are in the client frame. Not in an
-   * installed app, which has no side panel for the report; a tab can move in
-   * or out of one without reloading, so it is asked each time. Attached once,
-   * so this costs one media query and one comparison per apply().
+   * errorreport.js. In every frame: they are in the client frame. Attached
+   * once, so this costs one comparison per apply().
    */
   function applyErrorReport() {
-    var want = BCBuddy.feedbackOn(state.settings) && state.webClient &&
-      !BCBuddy.ErrorReport.isAppWindow(window);
+    var want = BCBuddy.feedbackOn(state.settings) && state.webClient;
+    // The panel goes with Help & feedback.
+    if (!want && state.dock) dropDock();
     if (want === !!state.errorReport) return;
     if (state.errorReport) state.errorReport.detach();
     state.errorReport = want ? BCBuddy.ErrorReport.attach(document, {
@@ -1158,7 +1175,7 @@
   /* ------------------------------------------------------------ shortcuts */
 
   /**
-   * The BC Buddy icon in BC's top bar, which opens the side panel on its
+   * The BC Buddy icon in BC's top bar, which opens the panel on its
    * start view, and the shortcuts it feeds that panel; see shortcuts.js. The
    * icon is there while the Web client (which brings the keyboard
    * shortcuts) or Help & feedback is on: it is how people find both. Top
@@ -1170,16 +1187,39 @@
     var settings = state.settings;
     // Business Central only (state.webClient), not every site whose address
     // merely looks like it: the icon goes into a Microsoft 365 top bar, and
-    // the side panel reads the page's tooltips through it.
+    // the panel reads the page's tooltips through it.
     var want = IS_TOP && !!state.webClient && isWebClientTarget(state.href) &&
       (BCBuddy.webClientOn(settings) || BCBuddy.feedbackOn(settings));
     if (want === !!state.shortcuts) return;
     dropShortcuts();
     if (!want) return;
     state.shortcuts = BCBuddy.Shortcuts.attach(document, {
-      t: BCBuddy.t, icon: true, iconLabel: 'bpTitle', onIcon: openSidePanel, onSettings: openSettings
+      t: BCBuddy.t, icon: true, iconLabel: 'bpTitle', onIcon: openPanel, onSettings: openSettings
     });
     state.panelPorts.forEach(feedPanel);
+  }
+
+  /** The shortcuts panel and the docked one share the space: one at a time. */
+  function toggleShortcutsPanel() {
+    if (!state.shortcuts) return;
+    if (state.dock) state.dock.close();
+    state.shortcuts.toggle();
+  }
+
+  /** The docked panel (dockpanel.js), made on first use. Top frame only. */
+  function dock() {
+    if (state.shortcuts && state.shortcuts.isOpen()) state.shortcuts.toggle();
+    if (!state.dock) state.dock = BCBuddy.DockPanel.create(document, BCBuddy.t);
+    return state.dock;
+  }
+
+  function showDock() {
+    if (state.webClient && BCBuddy.feedbackOn(state.settings)) dock().show();
+  }
+
+  function dropDock() {
+    state.dock.detach();
+    state.dock = null;
   }
 
   function dropShortcuts() {
@@ -1193,7 +1233,7 @@
   }
 
   /**
-   * The gear in the panel on the page opens BC Buddy's settings, as the side
+   * The gear in the panel on the page opens BC Buddy's settings, as the docked
    * panel's gear does. The service worker opens the page; shortcuts.js checks
    * the click was real.
    */
@@ -1204,30 +1244,22 @@
   }
 
   /**
-   * The icon opens the browser's side panel on its start view, or closes it
-   * when it is open; the service worker does that, as only it may. Where it
-   * cannot, such as an installed web app, the docked shortcuts
-   * panel opens instead, if the shortcuts are on.
+   * The icon opens or closes the panel docked in the page (dockpanel.js) while
+   * Help & feedback is on; else the shortcuts panel.
    */
-  function openSidePanel() {
-    var fallback = function () {
-      if (state.shortcuts && BCBuddy.shortcutsOn(state.settings)) state.shortcuts.toggle();
-    };
-    try {
-      chrome.runtime.sendMessage({ type: 'bcb:toggle-side-panel' })
-        .then(function (answer) { if (!answer || !answer.ok) fallback(); })
-        .catch(fallback);
-    } catch (e) { fallback(); }
+  function openPanel() {
+    if (BCBuddy.feedbackOn(state.settings)) dock().toggle();
+    else if (state.shortcuts && BCBuddy.shortcutsOn(state.settings)) toggleShortcutsPanel();
   }
 
   /**
-   * Our side panel (src/sidepanel/) connects to this tab's top frame to show
-   * its shortcuts. Only our own extension pages may: a page cannot open a
-   * port to a content script, and another frame of ours has a tab.
+   * The docked panel (src/sidepanel/) connects to this tab's top frame to show
+   * its shortcuts. Only our own extension pages may: neither a page nor another
+   * content script can open such a port.
    */
   function panelConnected(port) {
     var sender = port.sender || {};
-    if (port.name !== 'bcb-shortcuts' || sender.id !== chrome.runtime.id || sender.tab ||
+    if (port.name !== 'bcb-shortcuts' || sender.id !== chrome.runtime.id ||
         String(sender.url || '').indexOf(chrome.runtime.getURL('/')) !== 0) {
       port.disconnect();
       return;
@@ -1256,6 +1288,7 @@
   /* ------------------------------------------------------------- cleanup */
 
   function clearAll() {
+    if (state.dock) dropDock();
     var frame = document.getElementById(FRAME_ID);
     if (frame) frame.remove();
     var banner = document.getElementById(BANNER_ID);

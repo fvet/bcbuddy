@@ -14,7 +14,7 @@ _locales/              en (default), nl and fr; see TRANSLATING.md
 src/
   background.js        service worker: synchronises the shared file, puts
                        policy and shared locks back after every write,
-                       opens the side panel and the options page
+                       takes screenshots and opens the options page
   lib/i18n.js          fetching translations
   lib/match.js         parsing URLs, matching rules, tokens, colour helpers
   lib/settings.js      storage, defaults, normalisation, import/export
@@ -26,13 +26,14 @@ src/
   lib/factbox.js       hide the FactBox pane on BC's own toggle
   lib/copyvalues.js    copy values: the copy icon on read-only values
   lib/weeknumbers.js   week numbers in the date picker
+  lib/dockpanel.js     the panel docked in BC's page: an extension page in a frame
   lib/errorreport.js   Report a problem in BC's error dialogs and field error popups
   lib/shortcuts.js     the BC Buddy icon in the top bar, the docked
-                       shortcuts panel and the feed for the side panel
-  sidepanel/           the browser side panel: start view and keyboard
+                       shortcuts panel and the feed for the docked panel
+  sidepanel/           the docked panel's page: start view and keyboard
                        shortcuts (sidepanel.js), Help & feedback (help.js)
   shared/keys-look.css the look of the keyboard shortcuts, the same in the
-                       browser side panel and on the page
+                       docked panel and the shortcuts panel
   support/             Help & feedback's area selection and drawing editor,
                        injected into the tab only while one runs
   content/content.js   draws frame, banner, ribbon, title and favicon;
@@ -640,6 +641,14 @@ against a trimmed copy of BC's lookup markup and its caps; see
 powershell -ExecutionPolicy Bypass -File tests/run-tests.ps1
 ```
 
+It runs everything in **Chrome and Edge**, whichever are installed, and after
+the test pages `tests/e2e.mjs`: that loads the unpacked extension on a small
+imitation of Business Central and drives the docked panel, once in a **normal
+tab** and once in an **app window** (an installed web app). It covers opening,
+the three views, fold, resize, Report a problem from a field popup, Copy and
+closing. It needs Node 22 or newer. Add a check there for every new behaviour
+on the page or in the panel.
+
 You can also just open the pages in a browser; `test-core.html` works anywhere,
 while `test-options.html` fetches the HTML and needs the
 `--allow-file-access-from-files` flag for that (the runner already sets it).
@@ -650,10 +659,11 @@ reject still reaches the checks instead of being skipped. Opened by hand the
 page probes for the locales it knows about instead, which finds every valid one.
 
 The settings checks in `test-core.html` cover Help & feedback too: its fields
-through `normalize()`, export and import, locks and policy values. The side
-panel and the overlay need a live browser and are not in the test pages: after
-a change there, load the extension, open Business Central and walk through a
-report with screenshots, a drawing and each of the four buttons.
+through `normalize()`, export and import, locks and policy values. The area
+selection, the drawing editor, the download permission prompt and the email
+app are not covered by any test: after a change there, load the extension,
+open Business Central and walk through a report with screenshots, a drawing
+and each of the four buttons.
 
 The runner looks for a browser in this order: `CHROME_PATH` if set, then the
 usual Windows install paths for Chrome and Edge, then `chrome`,
@@ -755,7 +765,7 @@ How it works is in the comment at the top of [help.js](src/sidepanel/help.js).
 - `alarms` — checking the shared file periodically.
 - `scripting` — injecting Help & feedback's area selection and drawing
   editor (`src/support/`) into a Business Central tab when someone starts
-  one from the side panel. Only with Help & feedback switched on; the
+  one from the panel. Only with Help & feedback switched on; the
   screenshots use `tabs.captureVisibleTab`, which the host permission covers.
 - `downloads`, `downloads.open` — **optional** (`optional_permissions`),
   requested by `chrome.permissions.request()` on the first click on *Email*
@@ -768,14 +778,21 @@ How it works is in the comment at the top of [help.js](src/sidepanel/help.js).
   `<a download>` and says where to find the file. Optional, so installing or
   updating BC Buddy shows no new warning and the automatic update is not
   held up.
-- `sidePanel` — the browser's side panel (`src/sidepanel/`): the keyboard
-  shortcuts and Help & feedback. `sidePanel.open()` needs Chrome 116, hence
-  `minimum_chrome_version`.
 - `storage.managed_schema` is not a permission and shows no warning, so adding
   a policy key does not hold up the automatic update. `chrome.management.getSelf`
   needs no permission either.
 - `<all_urls>` — rules may match on any URL (on-premises servers included), and
   the shared JSON file can live anywhere.
+
+One page is web accessible, `src/sidepanel/sidepanel.html`, so
+`lib/dockpanel.js` can frame it inside Business Central (an installed web app
+has no browser side panel). It is not a permission and shows no warning.
+`use_dynamic_url` gives it an address that changes each session, the content
+script keeps the frame in a closed shadow root, and the page starts only with
+a one-time token the service worker hands our own content script
+(`bcb:dock-open`, `bcb:dock-check`). A page can still move or cover the frame,
+as with any element in its own document. Nothing else may be added to
+`web_accessible_resources`.
 
 The broad host permission is deliberate and comes at a price: the Web Store
 flags it for a more thorough review, and Chrome shows "read and change all your

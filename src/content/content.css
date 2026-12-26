@@ -282,7 +282,8 @@ html[data-bcb-panes] body > div[style*="--panel-width"] {
 }
 html[data-bcb-panes] .designer > .pane-content > .designer-design-pane.expanded::before,
 html[data-bcb-panes] body > div[style*="--panel-width"]::before,
-html[data-bcb-panes] #bcb-keys::before {
+html[data-bcb-panes] #bcb-keys::before,
+html[data-bcb-panes] #bcb-dock::before {
   content: "";
   position: absolute;
   top: 0;
@@ -294,7 +295,8 @@ html[data-bcb-panes] #bcb-keys::before {
 }
 html[data-bcb-pane-drag] .designer > .pane-content > .designer-design-pane.expanded::before,
 html[data-bcb-pane-drag] body > div[style*="--panel-width"]::before,
-html[data-bcb-pane-drag] #bcb-keys::before {
+html[data-bcb-pane-drag] #bcb-keys::before,
+html[data-bcb-pane-drag] #bcb-dock::before {
   background: linear-gradient(to right, var(--bc-sldaccn, #00838f) 2px, transparent 2px);
 }
 html[data-bcb-pane-drag] body {
@@ -365,12 +367,38 @@ html[data-bcb-newtab] .spa-view[data-bcb-origin] ~ .spa-view {
    open, shortcuts.js sets data-bcb-keys-open on the top page, and BC's client
    frame gives the panel its width, as BC's own panes do. One attribute on
    <html>: nothing runs per row. */
+/* The side panel docked in the page (dockpanel.js). It shares the width and
+   the open and folded attributes of the shortcuts panel. */
+#bcb-dock {
+  all: initial;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 2147483646;
+  box-sizing: border-box;
+  width: var(--bcb-keys-w, 400px);
+  max-width: 100vw;
+  /* The panel's own ground colours (shared/keys-look.css). */
+  color: #1b1e23;
+  background: #f5f6f8;
+  border-left: 1px solid #d9dde3;
+}
+#bcb-dock[data-theme="dark"] {
+  color: #e7eaee;
+  background: #16181d;
+  border-left-color: #363b44;
+}
+#bcb-dock[hidden] { display: none; }
+html[data-bcb-keys-collapsed] #bcb-dock::before { display: none; }
+
 html[data-bcb-keys-open] iframe.designer-client-frame {
   width: calc(100% - var(--bcb-keys-w, 400px)) !important;
   max-width: calc(100% - var(--bcb-keys-w, 400px)) !important;
 }
 /* The panel on the page. Its look (colours, type, cards, keys) is the shared
-   one in src/shared/keys-look.css, the same as the browser's side panel; this
+   one in src/shared/keys-look.css, the same as the docked panel's; this
    block adds only what is specific to the page: its place, the (?) tips and
    the footer. all: initial keeps BC's page styles off it. */
 #bcb-keys {

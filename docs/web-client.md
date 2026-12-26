@@ -187,8 +187,8 @@ gets a light tint, so you do not lose your place on a wide line.
 <p class="bcb-starts bcb-starts--on">No switch of its own: there while Web client or Help &amp; feedback is on</p>
 
 BC Buddy adds its icon to the top bar of Business Central: two people, just
-before the gear. Click it to open a side panel next to Business Central, then
-click **Keyboard shortcuts** to see the shortcuts that work where you are:
+before the gear. Click it to open a panel on the right of Business Central to
+see the shortcuts that work where you are:
 
 - **On this page**: the page's own actions that have a shortcut, such as
   **Post** (F9). Buttons in one part of a page, such as the lines of an
@@ -198,18 +198,17 @@ click **Keyboard shortcuts** to see the shortcuts that work where you are:
 - A few that work anywhere, such as Alt+Q to find a page.
 
 When [Help & feedback](help-feedback.md) is on, the same panel also has
-**Report a problem** and **Feedback or a suggestion**.
+**Report a problem** and **Feedback or a suggestion**, and you choose
+**Keyboard shortcuts** to see the list.
 
 The panel stays open while you work, and changes along when you open another
-page or move to the lines, a list or a date field, and zooms along with
-the page. The arrow at the top goes back to the start of the panel, and
-the gear opens the BC Buddy settings; the moon or sun switches the panel to
-dark or light. Click **×** or the icon again to close it. When you leave Business Central in
-that tab, the panel closes by itself. A link at the bottom opens Microsoft's
+page or move to the lines, a list or a date field. It follows Business
+Central's light or dark, and you can drag its left edge to resize it. The gear
+opens the BC Buddy settings. Click **×** or the icon again to close it. A link at the bottom opens Microsoft's
 full list of shortcuts.
 
 <figure markdown>
-![The keyboard shortcuts side panel, listing the shortcuts on this page, on this card and anywhere](assets/screenshots/crop-with-keyboard-shortcuts.png){ loading=lazy width="260" }
+![The BC Buddy panel with the keyboard shortcuts on this page, in these lines and anywhere](assets/screenshots/crop-with-keyboard-shortcuts.png){ loading=lazy width="260" }
 </figure>
 
 Actions in a menu you have not opened yet are not listed: Business Central only

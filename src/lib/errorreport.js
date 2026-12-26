@@ -12,10 +12,10 @@
  *   1. the service worker takes a screenshot of the tab (the dialog is in it),
  *   2. we open Share details and click Copy error details from script,
  *   3. a copy listener reads what BC puts on the clipboard,
- *   4. the report in the side panel opens with the screenshot and the text.
+ *   4. the report in the panel opens with the screenshot and the text.
  *
  * Chrome only lets a script copy within a few seconds of a real click in the
- * page, which is why the link is in the page and not in the side panel. The
+ * page, which is why the link is in the page and not in the panel. The
  * clipboard is overwritten: it is BC's own copy.
  *
  * A field's error popup (div.ms-nav-customtooltip, also a child of the
@@ -69,17 +69,6 @@
   function clean(value, max) {
     if (typeof value !== 'string') return '';
     return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
-  }
-
-  // Business Central as an installed app. Such a window has no side panel, so
-  // there the link would lead nowhere. Full screen is not in the list: an
-  // ordinary tab reports that too.
-  var APP_WINDOW_QUERY = '(display-mode: standalone), (display-mode: minimal-ui), ' +
-    '(display-mode: window-controls-overlay)';
-
-  /** The page is in an installed app's window. */
-  function isAppWindow(win) {
-    return !!(win && win.matchMedia && win.matchMedia(APP_WINDOW_QUERY).matches);
   }
 
   /** The dialog is an error dialog with a Share details menu. */
@@ -341,7 +330,6 @@
     clean: clean,
     isErrorDialog: isErrorDialog,
     tipShare: tipShare,
-    isAppWindow: isAppWindow,
     pickCopyItem: pickCopyItem,
     attach: attach
   };

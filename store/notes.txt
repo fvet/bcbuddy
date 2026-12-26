@@ -21,9 +21,7 @@ bron: PRIVACY.md en DEVELOPMENT.md, sectie Permissions)
 - alarms: checks the optional shared configuration file once a day.
 - scripting: shows the area selection and the drawing editor of Help & feedback
   on the Business Central page, only while the user uses them, after they start it
-  from the side panel.
-- sidePanel: shows the keyboard shortcuts for the current page and the Help &
-  feedback report in the browser's side panel. Needs Chrome 116 or newer.
+  from the BC Buddy panel.
 - downloads and downloads.open (optional, asked on the first click on Email):
   save the report as an email file and open it in the user's email app. Only that
   one file is touched; other downloads are never read or changed.
