@@ -207,13 +207,15 @@ async function run(mode, url) {
 
     is('the address under Email is a mailto link',
       await ev(f, `document.querySelector('#help-sends-to a')?.getAttribute('href')`) === 'mailto:helpdesk@example.com');
-    is('the frame may write the clipboard', await ev(f, `document.featurePolicy.allowsFeature('clipboard-write')`) === true);
+    // Runs after the panel's own copy listener, so it sees what that put there.
+    await ev(f, `window.addEventListener('copy', e => { window.copied = e.clipboardData.getData('text/html'); })`);
     await press(f, '#help-send-more');
     await sleep(300);
     await press(f, '#help-send-menu [data-value="copy"]');
     await sleep(1500);
     const status = await ev(f, `document.getElementById('help-status').textContent`);
     is('Copy puts the report on the clipboard', status === '', status);
+    is('with the error in it', /Country code/.test(await ev(f, `window.copied || ''`)));
     is('and offers Done', await ev(f, `!document.getElementById('help-close').hidden`) === true);
     await press(f, '#help-close');
     await sleep(1000);
@@ -238,6 +240,9 @@ async function run(mode, url) {
 
 const server = http.createServer((q, res) => {
   res.setHeader('content-type', 'text/html');
+  // As strict as a page can be about the clipboard: its frames get no right to
+  // it either. Copy has to work all the same.
+  res.setHeader('permissions-policy', 'clipboard-write=(), clipboard-read=()');
   res.end(q.url.startsWith('/BC/frame') ? FRAME : TOP);
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));

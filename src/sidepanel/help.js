@@ -1549,13 +1549,26 @@
     $('help-draft-ok').focus();
   }
 
+  /**
+   * The report as HTML on the clipboard. Through the copy command, not
+   * navigator.clipboard: the panel is a frame in Business Central's page, and
+   * the page's permissions policy can refuse its frames that API, which also
+   * lands in the browser's list of extension errors. Call it from a click.
+   */
   function copyToClipboard(html) {
-    try {
-      var blob = new Blob([html], { type: 'text/html' });
-      return navigator.clipboard.write([new ClipboardItem({ 'text/html': blob })]);
-    } catch (e) {
-      return Promise.reject(e);
+    var copied = false;
+    function fill(event) {
+      if (!event.clipboardData) return;
+      event.clipboardData.setData('text/html', html);
+      event.preventDefault();
+      copied = true;
     }
+    document.addEventListener('copy', fill);
+    try {
+      document.execCommand('copy');
+    } catch (e) { /* copied stays false */ }
+    document.removeEventListener('copy', fill);
+    return copied ? Promise.resolve() : Promise.reject(new Error('copy refused'));
   }
 
   /** The first line of the first step that has text, for {title}. */

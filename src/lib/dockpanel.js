@@ -86,10 +86,6 @@
         frame = doc.createElement('iframe');
         frame.src = chrome.runtime.getURL('src/sidepanel/sidepanel.html') +
           '?theme=' + theme + '&dock=' + encodeURIComponent(res.token);
-        // For Copy and Email (draft). The extension's own origin is named: the
-        // address above is the per-session one, which redirects to it, and the
-        // short form would allow only the address itself.
-        frame.allow = 'clipboard-write chrome-extension://' + chrome.runtime.id;
         frame.style.cssText = 'flex:1;border:0;width:100%';
         shadow.appendChild(frame);
         paint();
