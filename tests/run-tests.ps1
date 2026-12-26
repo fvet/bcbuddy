@@ -1,41 +1,51 @@
 <#
-    Runs the test pages in headless Chrome (or Edge) and prints the result.
+    Runs every check in each installed browser, Chrome and Edge:
+
+    - the test pages, headless;
+    - tests/e2e.mjs, the docked panel in a normal tab and in an app window
+      (an installed web app, PWA). Needs Node 22 or newer.
 
     Usage:  powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
+
+    CHROME_PATH and EDGE_PATH point at a browser that is somewhere else.
 #>
 
 $ErrorActionPreference = 'Stop'
 
-function Find-Browser {
+function Find-Browser([string]$variable, [string[]]$candidates, [string[]]$names) {
     # Explicit choice wins: on a build agent the browser is rarely where we
     # expect it here, and then you want to point at it without editing this
     # script.
-    if ($env:CHROME_PATH) {
-        if (Test-Path $env:CHROME_PATH) { return $env:CHROME_PATH }
-        throw "CHROME_PATH points to nothing: $env:CHROME_PATH"
+    $chosen = [Environment]::GetEnvironmentVariable($variable)
+    if ($chosen) {
+        if (Test-Path $chosen) { return $chosen }
+        throw "$variable points to nothing: $chosen"
     }
 
-    $candidates = @(
-        "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-        "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
-        "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe",
-        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-        "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
-    )
     $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($found) { return $found }
 
     # If the fixed list fails, what is on PATH counts. That covers both a
     # different install folder and a non-Windows agent.
-    foreach ($name in @('chrome', 'google-chrome', 'chromium', 'msedge')) {
+    foreach ($name in $names) {
         $command = Get-Command $name -ErrorAction SilentlyContinue
         if ($command) { return $command.Source }
     }
-
-    throw 'No Chrome or Edge found. Set CHROME_PATH to the executable.'
+    return $null
 }
 
-$browser = Find-Browser
+$browsers = [ordered]@{
+    Chrome = Find-Browser 'CHROME_PATH' @(
+        "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+        "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+        "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") @('chrome', 'google-chrome', 'chromium')
+    Edge   = Find-Browser 'EDGE_PATH' @(
+        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+        "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") @('msedge')
+}
+if (-not ($browsers.Values | Where-Object { $_ })) {
+    throw 'No Chrome or Edge found. Set CHROME_PATH or EDGE_PATH to the executable.'
+}
 
 $testDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $testDir
@@ -52,6 +62,22 @@ if (-not $locales) { throw 'No language folders under _locales.' }
 $suites = @('test-core.html', 'test-options.html', 'test-stylemarks.html')
 $totalFailed = 0
 
+$node = Get-Command node -ErrorAction SilentlyContinue
+# e2e.mjs talks to the browser over Node's own WebSocket.
+$canDrive = $false
+if ($node) {
+    & $node.Source -e "process.exit(typeof WebSocket === 'function' ? 0 : 1)"
+    $canDrive = $LASTEXITCODE -eq 0
+}
+
+foreach ($name in $browsers.Keys) {
+$browser = $browsers[$name]
+if (-not $browser) {
+    Write-Host "`n$name  NOT TESTED (not installed)" -ForegroundColor Yellow
+    continue
+}
+Write-Host "`n== $name ==" -ForegroundColor Cyan
+
 foreach ($suite in $suites) {
     $url = 'file:///' + ((Join-Path $testDir $suite) -replace '\\', '/') + '?locales=' + $locales
     $dumpFile = Join-Path $work ($suite + '.txt')
@@ -62,7 +88,7 @@ foreach ($suite in $suites) {
     # about 21 s of it, and a budget it outgrows leaves it on "running...".
     & $browser --headless=new --disable-gpu --no-sandbox --allow-file-access-from-files `
         --window-size=800,600 `
-        --user-data-dir="$work\profile" --virtual-time-budget=40000 --dump-dom $url |
+        --user-data-dir="$work\profile-$name" --virtual-time-budget=40000 --dump-dom $url |
         Out-File -FilePath $dumpFile -Encoding utf8
 
     $dom = Get-Content $dumpFile -Raw
@@ -98,10 +124,24 @@ foreach ($suite in $suites) {
     Write-Host "  $total"
 }
 
+# The docked panel, loaded as an extension: in a tab and in an app window.
+if (-not $canDrive) {
+    Write-Host 'e2e (tab and app window)  SKIPPED (needs node 22 or newer on PATH)' -ForegroundColor Yellow
+} else {
+    $report = & $node.Source (Join-Path $testDir 'e2e.mjs') $browser
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host 'e2e (tab and app window)  OK' -ForegroundColor Green
+    } else {
+        Write-Host 'e2e (tab and app window)' -ForegroundColor Red
+        $totalFailed++
+    }
+    $report | ForEach-Object { Write-Host "  $_" }
+}
+}
+
 # The keyboard shortcuts panel's built-in lists against Microsoft's article.
 # This one goes online, so trouble reaching GitHub or Learn (exit 2) is
 # printed and fails nothing; a key or link that is gone (exit 1) fails.
-$node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
     Write-Host 'shortcut docs  SKIPPED (no node on PATH)' -ForegroundColor Yellow
 } else {

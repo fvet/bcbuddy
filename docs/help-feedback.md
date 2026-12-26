@@ -20,8 +20,9 @@ people, just before the gear. A panel opens next to Business Central. Choose:
 
 - **Report a problem**: something does not work as it should.
 - **Feedback or a suggestion**: an idea, or a question about something new.
-
-The BC Buddy icon in the browser toolbar opens the same panel.
+It works the same in a browser tab and when Business Central runs as an
+installed app. Drag the panel's left edge to make it wider, or use the arrow
+button at the top to fold it to a narrow strip.
 
 The panel stays open while you move around Business Central, and it is never
 in your screenshots. Closed it by accident? Open it again: your report is
@@ -40,9 +41,6 @@ report opens with:
 - the details Business Central gives under **Share details** > **Copy error
   details**: the session IDs, the time and, for errors in the application's
   code, the call stack. They are folded under the step; open them to read.
-
-When Business Central runs as an installed app, this link is not shown: the
-app has no side panel for the report.
 
 You no longer have to copy and paste them yourself. Your helpdesk gets what it
 needs to find the error. Add what you were doing, then send the report as

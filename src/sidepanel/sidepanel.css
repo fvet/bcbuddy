@@ -1,4 +1,4 @@
-/* The browser's side panel (sidepanel.js): the start view, the keyboard
+/* The docked panel (sidepanel.js): the start view, the keyboard
    shortcuts and Help & feedback (help.js), dressed like BC Buddy's settings
    page: the same colours, rounded cards and buttons, light or dark as the
    settings page is (theme.js). The confirm dialog is the exception: it looks
@@ -248,6 +248,7 @@ body {
 .status { margin: 0; min-height: 16px; font-size: 12px; color: var(--muted); }
 .status:empty { display: none; }
 .status-err { color: var(--error); }
+.status a { color: var(--link); }
 
 .steps { padding-left: 20px; }
 .steps li { margin-bottom: 4px; }
@@ -350,3 +351,7 @@ body {
 .entry-title { font-size: 14px; font-weight: 600; }
 .entry-note { font-size: 14px; color: var(--muted); }
 .entry-go { flex: none; color: var(--muted); }
+
+/* The header sits and reads as the one of BC's Help pane beside it. */
+body > .head { padding-top: 18px; }
+body > .head h1 { font-size: 20px; }

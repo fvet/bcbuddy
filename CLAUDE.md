@@ -32,6 +32,14 @@ Two rules stay here because they apply to every change:
   the options, until the maintainer says it leaves beta. Its notes live in the
   code comments at the top of `newtab.js`.
 
+## Testing
+
+Every change is tested in **Chrome and Edge**, and both as a **normal tab and
+an app window (PWA)**: an installed Business Central differs (no toolbar, no
+browser panels, its own window). `tests/run-tests.ps1` does all four. A new
+behaviour on the page or in the panel gets its check in `tests/e2e.mjs` in
+the same commit. When a combination could not be run, say which one.
+
 ## Performance
 
 BC Buddy runs inside every Business Central tab while people scroll lists of
@@ -106,8 +114,9 @@ shared rule from whoever can edit that file.
   list of message types, checks `sender.id`, and keeps anything that changes
   settings or fetches to extension pages (`isExtensionPage()`). A value from a
   content script is checked again there: `bcb:open-tab` only opens `https`
-  addresses on the sender tab's own origin. No `externally_connectable`, no
-  `web_accessible_resources`.
+  addresses on the sender tab's own origin. No `externally_connectable`. The only
+  `web_accessible_resources` entry is the docked panel's page, which starts
+  only with a one-time token from `background.js`; add no other.
 - **One kind of network request.** The only request is the HTTPS `GET` of
   the shared file: `credentials: 'omit'`, a timeout and a size cap. No
   telemetry, analytics or other endpoint. A new request, permission or host

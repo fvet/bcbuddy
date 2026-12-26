@@ -24,8 +24,12 @@
     return value === 'light' || value === 'dark' ? value : '';
   }
 
+  // The side panel docked in Business Central's page takes BC's own light or
+  // dark, handed over in its address (lib/dockpanel.js). Only these two words.
+  var forced = /[?&]theme=(light|dark)(?:&|$)/.exec(window.location.search);
+
   function apply() {
-    var theme = stored() || (system.matches ? 'dark' : 'light');
+    var theme = forced ? forced[1] : stored() || (system.matches ? 'dark' : 'light');
     root.setAttribute('data-theme', theme);
     var button = document.getElementById('themeToggle');
     if (button) button.setAttribute('aria-pressed', String(theme === 'dark'));

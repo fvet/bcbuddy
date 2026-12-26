@@ -1,7 +1,7 @@
 /*
  * BC Buddy - Help & feedback, the parts that have to be on the page itself.
  *
- * The report is written in the browser's side panel (src/sidepanel/help.js).
+ * The report is written in the docked panel (src/sidepanel/help.js).
  * Two steps need the Business Central page under the mouse, so the panel
  * injects this file into the tab's top frame when one of them starts:
  *

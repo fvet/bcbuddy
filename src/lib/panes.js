@@ -93,7 +93,8 @@
   function kindOf(el) {
     if (!el || el.nodeType !== 1) return '';
     // The keyboard shortcuts panel, docked on the right of the top page.
-    if (el.id === 'bcb-keys') return 'keys';
+    // The docked side panel (dockpanel.js) shares its width.
+    if (el.id === 'bcb-keys' || el.id === 'bcb-dock') return 'keys';
     if (el.matches(DESIGN_SEL)) {
       var designer = el.parentNode.parentNode;
       return designer.classList.contains('inspector') ? 'inspect' : 'design';

@@ -1,48 +1,33 @@
 // Keyboard shortcuts
 //
 // `shortcuts.js` adds the BC Buddy icon (two people) to BC's top bar, which
-// opens the browser's side panel (`src/sidepanel/`) on its start view; from
+// opens the shortcuts panel, or, while Help & feedback is on, the docked panel
+// (`dockpanel.js`, `src/sidepanel/`) on its start view; from
 // there *Shortcuts for this page* shows the shortcuts for where the cursor is.
 // It has no switch of its own: the icon is there while the Web client area or
 // Help & feedback is on. BC Buddy no longer adds an entry to BC's own settings
-// pane; the panel's gear opens the options page. Where the browser cannot open
-// a side panel (an installed web app), the button opens a docked panel in the page instead.
+// pane; the panel's gear opens the options page.
 //
-// - **Side panel.** The button sends `bcb:toggle-side-panel`; the service
-//   worker calls `chrome.sidePanel.open({ windowId })` at once, while the click
-//   still counts as a user gesture, or tells the panel to close when one is
-//   open in that window (the panel registers over a `bcb-sidepanel` port). The
-//   panel follows the active tab: it opens a `bcb-shortcuts` port to the tab's
-//   top frame, and `content.js` answers through `listen()` in `shortcuts.js`
-//   with the sections. A
-//   content script only accepts that port from our own extension pages. While
-//   a panel listens: the page observer below, and one `focusin` listener on
-//   BC's document that restarts a 300 ms timer; nothing is sent when the
-//   sections did not change. The panel caps what arrives and puts it on the
-//   page as text only. It closes itself when the tab it showed BC in moves to
-//   another origin, and takes the tab's zoom (`tabs.getZoom`, `onZoomChange`;
-//   no permission needed).
+// - **Docked panel.** An extension page in a frame on the right of BC's page
+//   (`dockpanel.js`), for both a browser tab and an installed app. It opens a
+//   `bcb-shortcuts` port to its tab's top frame, and `content.js` answers
+//   through `listen()` in `shortcuts.js` with the sections. A content script
+//   only accepts that port from our own extension pages. While the panel
+//   listens: the page observer below, and one `focusin` listener on BC's
+//   document that restarts a 300 ms timer; nothing is sent when the sections
+//   did not change. The panel caps what arrives and puts it on the page as
+//   text only.
 //
-// - **Three views.** The panel opens on a start view (`home`) with an entry
-//   per thing it does, each shown only while its switch is on: *Report a
-//   problem* and *Feedback or a suggestion* open Help & feedback
-//   (`sidepanel/help.js`) as type Bug or Improvement (both with a priority), and
-//   *Shortcuts for this page* opens `shortcuts`. A back arrow in the header returns
-//   to the start view. The service worker keeps the view each window's panel
-//   shows: the icon in the top bar sends `bcb:toggle-side-panel`, which opens
-//   `home` or closes an open panel whatever it shows; the browser shortcut
-//   toggles `shortcuts`; the toolbar icon opens the panel through
-//   `sidePanel.setPanelBehavior({ openPanelOnActionClick })`, set while Help &
-//   feedback is on, because `sidePanel.open()` would come too late after
-//   reading the settings. A panel that opens asks for its view when it
-//   connects; without one it shows `home`. The icon is in the top bar while
-//   the Web client area or Help & feedback is on. The panel follows the settings
-//   page's look and its light or dark theme (`options/theme.js`). Only the
-//   shortcuts view
-//   closes the panel when the tab leaves BC. Help & feedback asks the tab's
-//   top frame `bcb:support-context` (BC or not, tenant, environment,
-//   company), keeps the report in `chrome.storage.session` per window, takes
-//   screenshots with `tabs.captureVisibleTab` and injects
+// - **Three views.** It opens on a start view (`home`) with an entry per thing
+//   it does, each shown only while its switch is on: *Report a problem* and
+//   *Feedback or a suggestion* open Help & feedback (`sidepanel/help.js`) as
+//   type Bug or Improvement, and *Keyboard shortcuts* opens `shortcuts`. A back
+//   arrow returns to the start view. The browser shortcut always toggles the
+//   shortcuts panel on the page, and the toolbar icon opens the options page.
+//   Help & feedback asks the tab's top frame `bcb:support-context` (BC or not,
+//   tenant, environment, company), keeps the report in
+//   `chrome.storage.session` per window, takes screenshots with
+//   `tabs.captureVisibleTab` while the panel is hidden, and injects
 //   `src/support/support-overlay.js` for the area selection and the drawing
 //   editor, whose result comes back through `scripting.executeScript`. The
 //   overlay draws everything inside a closed shadow root it attaches from the
@@ -468,7 +453,7 @@
   function buildPanel(doc, list, t, theme, onSettings, onCollapse) {
     var panel = el(doc, 'div');
     panel.id = PANEL_ID;
-    // The look shared with the browser's side panel (src/shared/keys-look.css),
+    // The look shared with the docked panel (src/shared/keys-look.css),
     // in BC's own light or dark, not the browser's.
     panel.className = 'keys-look';
     panel.setAttribute('data-theme', theme);
@@ -492,7 +477,7 @@
     return panel;
   }
 
-  // The gear of the browser's side panel (sidepanel.html), drawn the same way.
+  // The gear of the docked panel (sidepanel.html), drawn the same way.
   var GEAR = [
     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'
@@ -914,7 +899,7 @@
     }
 
     /**
-     * Feeds the browser's side panel (src/sidepanel/): calls send(sections)
+     * Feeds the docked panel (src/sidepanel/): calls send(sections)
      * now and again whenever they change, until the returned function is
      * called. What runs while someone listens: the same page observer the
      * panel uses (childList on each .spa-container, no subtree), and one
@@ -999,6 +984,8 @@
     context: context,
     sections: sections,
     attach: attach,
+    // BC's own light or dark, for the docked side panel (dockpanel.js).
+    theme: function (doc) { return bcTheme(clientDoc(doc)); },
     // The options page draws the same two people on Help & feedback.
     peopleSvg: peopleSvg
   };

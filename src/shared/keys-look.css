@@ -1,4 +1,4 @@
-/* The look of the keyboard shortcuts, shared by the browser's side panel
+/* The look of the keyboard shortcuts, shared by the docked panel
    (src/sidepanel/) and the panel on the page (src/lib/shortcuts.js, #bcb-keys).
    Both carry the class keys-look on their root element, and every rule here
    is scoped to it, so nothing reaches a Business Central page's own markup.

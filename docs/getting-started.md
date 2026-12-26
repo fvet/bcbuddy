@@ -13,8 +13,7 @@ The BC Buddy settings page opens by itself. You can leave it open for step 3.
 !!! tip "Finding BC Buddy later"
 
     Click the puzzle piece in the browser toolbar and pin BC Buddy. From then
-    on, one click on its icon opens the settings page, or the BC Buddy panel
-    once [Help & feedback](help-feedback.md) is on.
+    on, one click on its icon opens the settings page.
 
     In Business Central, the BC Buddy icon in the top bar (two people, just
     before the gear) opens the BC Buddy panel. Its gear opens the settings page

@@ -24,10 +24,9 @@ Click a question to see the answer.
 
 ??? faq "How do I open the settings?"
 
-    Click the BC Buddy icon in the browser toolbar. Do you see the BC Buddy
-    panel instead? Then click the gear at the top of the panel. In Business
-    Central, the BC Buddy icon in the top bar (two people, before the gear)
-    opens the same panel.
+    Click the BC Buddy icon in the browser toolbar. In Business Central, the
+    BC Buddy icon in the top bar (two people, before the gear) opens the BC
+    Buddy panel; its gear opens the settings too.
 
 ## Web client
 

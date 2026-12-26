@@ -11,11 +11,17 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- The helpdesk address under the **Email** button is now a link that starts
+  an email to it.
 - **Report a problem from a field with an error.** The popup that explains
   what is wrong with a field now has a **Report a problem** link, as error
   messages have.
-- When Business Central runs as an installed app, error messages no longer
-  show **Report a problem**: the app has no side panel for the report.
+- **The BC Buddy panel is now part of Business Central.** It opens on the
+  right, inside the page, like Help and Copilot, so **Report a problem** and
+  **Feedback or a suggestion** also work when Business Central runs as an
+  installed app. It follows Business Central's light or dark, and you can
+  resize or fold it. The browser's own side panel is no longer used, and the
+  icon in the browser toolbar now always opens the settings.
 - **Copy values** now also works on read-only text on a card, such as
   **Contact Name** on a customer. Before, only links on a card had the icon.
 - The side panel's grey lines under each entry and the key labels in its

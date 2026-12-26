@@ -1,6 +1,6 @@
 // Help & feedback
 //
-// The report view of the side panel (`src/sidepanel/help.js`; the start view and
+// The report view of the docked panel (`src/sidepanel/help.js`; the start view and
 // the shortcuts view are `sidepanel.js`). Its settings are in *Settings model*,
 // its permissions in Permissions, and what the user sees in
 // `docs/help-feedback.md`. The area switch is `feedbackEnabled`: off by
@@ -42,10 +42,8 @@
 //   (`window` capture, then a `once` capture listener on `document`, which runs
 //   after BC's own). `bcb:error-report` carries message and details; the
 //   worker accepts it only after a shot from the same tab (30 s), stores it in
-//   session storage under `bcbErrorReport:<window>`. The panel opens already on
-//   `bcb:error-shot`, as soon as the screenshot and the settings are in:
-//   `sidePanel.open()` only works for a moment after the click, so it cannot wait
-//   for the details. The panel turns the report into a step (`takeErrorReport()`
+//   session storage under `bcbErrorReport:<tab>`, and sends `bcb:dock-show` to
+//   the tab's top frame, which opens the docked panel. The panel turns the report into a step (`takeErrorReport()`
 //   in `help.js`, after discarding any report in progress): the
 //   screenshot, the message as its note, the details folded under it and
 //   written in the report as escaped `pre`. Without a screenshot the text goes
@@ -82,7 +80,7 @@
  *   Copy           the report on the clipboard only.
  * After any of them, Close throws the report away and closes the panel.
  *
- * The panel lives next to the page, so it is never in a screenshot and stays
+ * The panel is hidden while a screenshot is taken, and stays
  * open while the user moves around Business Central. Two steps need the page
  * itself, the area selection and the drawing editor: those run in
  * src/support/support-overlay.js, injected into the tab's top frame when they
@@ -270,7 +268,7 @@
       restore(obj && obj[draftKey]);
     }).catch(function () { /* nothing kept */ }).then(takeErrorReport);
     chrome.storage.onChanged.addListener(function (changes, area) {
-      if (area === 'session' && changes[ERROR_PREFIX + windowId] && changes[ERROR_PREFIX + windowId].newValue) takeErrorReport();
+      if (area === 'session' && changes[ERROR_PREFIX + BCBuddy.tabId] && changes[ERROR_PREFIX + BCBuddy.tabId].newValue) takeErrorReport();
     });
 
     chrome.tabs.onActivated.addListener(function (info) {
@@ -774,7 +772,7 @@
   var lastErrorAt = 0;
 
   function takeErrorReport() {
-    var key = ERROR_PREFIX + windowId;
+    var key = ERROR_PREFIX + BCBuddy.tabId;
     return chrome.storage.session.get(key).then(function (obj) {
       var p = obj && obj[key];
       if (!p || typeof p !== 'object') return;
@@ -916,7 +914,7 @@
     var main = done ? 'help-close' : cachedEmail ? 'help-send' : 'help-dl';
     ['help-send', 'help-dl', 'help-close'].forEach(function (id) { $(id).hidden = id !== main; });
     $('help-send').disabled = !ok || !cachedEmail;
-    $('help-sends-to').textContent = cachedEmail && !done ? t('spSendsTo', cachedEmail) : '';
+    showSendsTo(cachedEmail && !done ? cachedEmail : '');
     $('help-dl').disabled = !ok;
     $('help-send-more').disabled = !ok;
     var menu = $('help-send-menu');
@@ -939,6 +937,27 @@
     $('help-discard').hidden = !ok || $('view-help').hidden;
     var edits = document.querySelectorAll('#help-thumbs .thumb-edit');
     for (var i = 0; i < edits.length; i++) edits[i].disabled = !here.webClient || busy;
+  }
+
+  // What the line under Email says now, so it is only rebuilt when it changes
+  // and a selection in it survives.
+  var sendsTo = '';
+
+  /** "Sends to <address>", the address a link that starts an email to it. */
+  function showSendsTo(email) {
+    var line = email ? t('spSendsTo', email) : '';
+    if (line === sendsTo) return;
+    sendsTo = line;
+    var node = $('help-sends-to');
+    node.textContent = line;
+    var at = email ? line.indexOf(email) : -1;
+    if (at < 0) return;
+    var link = document.createElement('a');
+    link.href = 'mailto:' + encodeURIComponent(email).replace(/%40/g, '@');
+    link.textContent = email;
+    node.textContent = line.slice(0, at);
+    node.appendChild(link);
+    node.appendChild(document.createTextNode(line.slice(at + email.length)));
   }
 
   function renderThumbs(noSave) {
@@ -1120,7 +1139,13 @@
   }
 
   function captureTab() {
-    return chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+    function shoot() { return chrome.tabs.captureVisibleTab(windowId, { format: 'png' }); }
+    // The panel is part of the tab, so it hides for the shot.
+    var tabId = here.tabId;
+    function hide(on) {
+      return chrome.tabs.sendMessage(tabId, { type: 'bcb:dock-capturing', on: on }, { frameId: 0 });
+    }
+    return hide(true).then(shoot).finally(function () { return hide(false); });
   }
 
   var overlayCss = null;
@@ -1715,7 +1740,7 @@
   /** Close: the report is out, so it goes, and so does the panel. */
   function closeReport() {
     reset();
-    window.close();
+    BCBuddy.closePanel();
   }
 
   // ------------------------------------------------------------------ html report
