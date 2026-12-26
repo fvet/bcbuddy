@@ -348,15 +348,39 @@
   markWatch.detach();
   check('detach: the collapse style is removed again', !!document.getElementById('bcb-stylemarks-collapse'), false);
 
-  /* ---- 10. copy text: no marker columns, selected rows only -------------- */
-  var copy = S.copyText(gridMarkers);
-  var lines = copy ? copy.split('\n') : [];
-  check('copy: header has no marker column', lines[0], 'Id\tAmount\tScenario');
-  check('copy: one line per selected row, markers removed', lines.slice(1), ['6\t22,00\tscenario', '8\t116,00\tscenario']);
-  check('copy: no marker text anywhere', copy && /fg=|bg=|st=/.test(copy), false);
-  check('copy: a table without markers gives nothing', S.copyText(gridPlain), null);
-  gridMarkers.querySelectorAll('tbody tr').forEach(function (r) { r.setAttribute('aria-selected', 'false'); });
-  check('copy: no selected row gives nothing', S.copyText(gridMarkers), null);
+  /* ---- 10. copy: only marker columns leave BC's own copy, nothing else changes ---- */
+  function stripped(text, html) {
+    var dt = new DataTransfer();
+    if (text) dt.setData('text/plain', text);
+    if (html) dt.setData('text/html', html);
+    S.stripCopy(dt);
+    return [dt.getData('text/plain'), dt.getData('text/html')];
+  }
+  function htmlTable(rows) {
+    return '<table>' + rows.map(function (r) { return '<tr><td>' + r.join('</td><td>') + '</td></tr>'; }).join('') + '</table>';
+  }
+  var MARKED = 'Id\tAmount\tAmount$CellStyle\tNote\tRow$RowStyle\r\n6\t22,00\tfg=red\tx\t\r\n7\t\t\ty\tbg=red\r\n';
+  var MARKED_ROWS = [['Id', 'Amount', 'Amount$CellStyle'], ['6', '22,00', 'fg=red']];
+  var MARKED_SMALL = 'Id\tAmount\tAmount$CellStyle\n6\t22,00\tfg=red';
+  check('copy: marker columns are removed, every row, empty value and line end kept',
+    stripped(MARKED)[0], 'Id\tAmount\tNote\r\n6\t22,00\tx\r\n7\t\ty\r\n');
+  var both = stripped(MARKED_SMALL, htmlTable(MARKED_ROWS));
+  check('copy: the text next to HTML is cleaned', both[0], 'Id\tAmount\n6\t22,00');
+  check('copy: the HTML loses the same columns', [/CellStyle|fg=/.test(both[1]), (both[1].match(/<td>/g) || []).length], [false, 4]);
+  check('copy: the empty row BC ends its HTML with is no problem',
+    /CellStyle|fg=/.test(stripped(MARKED_SMALL, htmlTable(MARKED_ROWS).replace('</table>', '<tr></tr></table>')).join()), false);
+  [
+    ['plain text from a field', 'hello from another field', ''],
+    ['a list without markers', 'Id\tAmount\n6\t22,00', htmlTable([['Id', 'Amount'], ['6', '22,00']])],
+    ['a caption mentioned further down', 'Notes\tMore\nAmount$CellStyle\tx', ''],
+    ['only a marker caption', 'Amount$CellStyle', ''],
+    ['rows that do not line up', 'Id\tAmount$CellStyle\n6\tfg=red\textra', ''],
+    ['HTML that is not the same table', MARKED_SMALL, '<p>something else</p>'],
+    ['HTML with merged cells', MARKED_SMALL, htmlTable(MARKED_ROWS).replace('<td>6', '<td colspan="1">6')],
+    ['nothing at all', '', '']
+  ].forEach(function (c) {
+    check('copy: left exactly as it is: ' + c[0], stripped(c[1], c[2]), [c[1], c[2]]);
+  });
 
   /* ---- 11. the watcher: a rebuilt row gets its styling again ---------------- */
   var watcher = S.attach(document);
@@ -375,32 +399,65 @@
       body.dispatchEvent(new Event('click', { bubbles: true }));
       setTimeout(function () {
         check('watcher: a selected row steps aside after a click', getComputedStyle(r.children[1]).backgroundColor, 'rgba(0, 0, 0, 0)');
-        // Copy: after a copy event the clipboard gets the marker-free text.
-        var written = null;
-        var realClipboard = navigator.clipboard;
-        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { written = t; return Promise.resolve(); } } });
-        var copyWatch = S.attach(document, { trusted: function () { return true; } });
-        var dt = new DataTransfer();
+        // Copy events. BC's side is played by a listener on the grid's body, or
+        // on another element, that fills the clipboard and stops the event.
+        // The row stays selected throughout: a selection alone changes nothing.
         r.setAttribute('aria-selected', 'true');
-        document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: dt }));
-        setTimeout(function () {
-          check('copy: the clipboard gets marker-free text after the event',
-            written !== null && !/fg=|bg=|st=/.test(written) && written.split('\n')[0].indexOf('Id') === 0, true);
-          check('copy: the copied row is the selected one', written !== null && written.split('\n')[1].indexOf('9\t') === 0, true);
-          copyWatch.detach();
-          // A copy event the page makes up: the watcher, which takes real
-          // events only, must leave the clipboard alone.
-          written = null;
-          document.body.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() }));
-          watcher.detach();
+        var field = document.createElement('input');
+        field.value = 'some text';
+        document.body.appendChild(field);
+        function copyEvent(target, on, bcText) {
+          var dt = new DataTransfer();
+          function bc(event) {
+            event.stopPropagation();
+            event.preventDefault();
+            event.clipboardData.setData('text/plain', bcText);
+          }
+          if (on) on.addEventListener('copy', bc);
+          var event = new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: dt });
+          target.dispatchEvent(event);
+          if (on) on.removeEventListener('copy', bc);
+          return [event.defaultPrevented, dt.getData('text/plain')];
+        }
+        // Every element that gets a copy listener while run() works.
+        function copyListeners(run) {
+          var on = [];
+          var real = EventTarget.prototype.addEventListener;
+          EventTarget.prototype.addEventListener = function (type) {
+            if (type === 'copy') on.push(this);
+            return real.apply(this, arguments);
+          };
+          try { run(); } finally { EventTarget.prototype.addEventListener = real; }
+          return on;
+        }
+        var cellText = r.children[1].querySelector('span');
+        // The first watcher takes real events only.
+        check('copy: a made-up copy event is not looked at', copyEvent(cellText, body, MARKED_SMALL), [true, MARKED_SMALL]);
+        watcher.detach();
+        var copyWatch;
+        var on = copyListeners(function () {
+          copyWatch = S.attach(document, { trusted: function () { return true; } });
+        });
+        check('copy: listeners sit on the bodies of marker grids only',
+          [on.length > 0, on.indexOf(body) >= 0, on.every(function (el) {
+            return el.tagName === 'TBODY' && S.markerLayout(el.parentNode) !== null;
+          })], [true, true, true]);
+        check('copy: BC\'s copy of a marker grid loses the marker columns', copyEvent(cellText, body, MARKED_SMALL), [true, 'Id\tAmount\n6\t22,00']);
+        check('copy: and so does the next one', copyEvent(cellText, body, MARKED_SMALL), [true, 'Id\tAmount\n6\t22,00']);
+        check('copy: BC\'s copy without marker columns is untouched', copyEvent(cellText, body, 'Id\tAmount'), [true, 'Id\tAmount']);
+        check('copy: text from a field is left to the browser, with a marker row selected', copyEvent(field, null, ''), [false, '']);
+        check('copy: a copy BC handles outside the grid is untouched', copyEvent(field, document.body, MARKED_SMALL), [true, MARKED_SMALL]);
+        check('copy: no other element gets a listener during a field copy',
+          copyListeners(function () { copyEvent(field, null, ''); }).length, 0);
+        copyWatch.detach();
+        check('copy: switched off, BC\'s copy is untouched', copyEvent(cellText, body, MARKED_SMALL), [true, MARKED_SMALL]);
+        field.remove();
 
           // Switched off: an event in a grid that is still open paints nothing.
           body.dispatchEvent(new Event('click', { bubbles: true }));
           body.dispatchEvent(new Event('focusin', { bubbles: true }));
           body.dispatchEvent(new Event('keyup', { bubbles: true }));
           setTimeout(function () {
-          check('copy: a made-up copy event leaves the clipboard alone', written, null);
-          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: realClipboard });
           check('detach: a click, key or focus afterwards styles nothing again',
             [!!document.getElementById('bcb-stylemarks-collapse'), r.children[1].querySelector('span').style.color, r.children[1].hasAttribute('data-bcb-bg')],
             [false, '', false]);
@@ -410,7 +467,6 @@
             results.join('\n') + '\n\nTOTAL: ' + results.length + ' checks, ' + failed.length + ' failed.';
           document.title = failed.length ? 'FAILED' : 'ALL PASS';
           }, 250);
-        }, 50);
       }, 250);
     }, 100);
   }, 50);

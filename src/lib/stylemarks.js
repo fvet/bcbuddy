@@ -522,9 +522,9 @@
    */
   function attach(doc, options) {
     var win = doc.defaultView || window;
-    // Only a copy the person started (Ctrl+C, BC's own copy action) rewrites
-    // the clipboard; a copy event a page makes up does not. The tests pass
-    // their own check, as their events are made up.
+    // Only a copy the person started (Ctrl+C, BC's own copy action) is looked
+    // at; a copy event a page makes up is not. The tests pass their own check,
+    // as their events are made up.
     var trusted = (options && options.trusted) || function (event) { return event.isTrusted; };
     var watched = [];
     var styleEl = null;
@@ -590,8 +590,21 @@
         win.cancelAnimationFrame(frame);
         frame = win.requestAnimationFrame(refresh);
       };
+      // Copy: BC fills in the clipboard in a listener on this same body and
+      // stops the event there (live client, 2026-12-26). Ours is added when the
+      // copy starts, so it runs after BC's, and takes the marker columns out of
+      // what BC copied (stripCopy). It sits on the grid only: a copy from a
+      // field, another list or a dialog never comes here.
+      var onCopied = function (event) {
+        body.removeEventListener('copy', onCopied);
+        if (!detached) stripCopy(event.clipboardData);
+      };
+      var onCopy = function (event) {
+        if (trusted(event)) body.addEventListener('copy', onCopied);
+      };
       // focusout: focus that leaves the grid gives the field its styling back.
-      var listeners = [['click', onClick], ['keyup', schedule], ['focusin', onFocus], ['focusout', onFocus]];
+      var listeners = [['click', onClick], ['keyup', schedule], ['focusin', onFocus], ['focusout', onFocus],
+        ['copy', onCopy]];
       listeners.forEach(function (l) { body.addEventListener(l[0], l[1], true); });
       body.__bcbStyleMarks = observer;
       watched.push({ body: body, observer: observer, listeners: listeners });
@@ -620,33 +633,10 @@
 
     scan();
 
-    // Copy: BC's own copy handler writes the whole row, marker columns
-    // included, during the copy event and stops that event from reaching us.
-    // So this listener only reads the marker-free text when the event starts,
-    // and writes it to the clipboard after BC's handler has finished. It
-    // does nothing unless a marker grid has a selected row.
-    function onCopy(event) {
-      if (!trusted(event)) return;
-      var tables = tablesWithMarkers();
-      var parts = [];
-      tables.forEach(function (t) {
-        var text = copyText(t);
-        if (text !== null) parts.push(text);
-      });
-      if (!parts.length) return;
-      var text = parts.join('\n');
-      win.setTimeout(function () {
-        var clipboard = win.navigator && win.navigator.clipboard;
-        if (clipboard && clipboard.writeText) clipboard.writeText(text).catch(function () {});
-      }, 0);
-    }
-    win.addEventListener('copy', onCopy, true);
-
     return {
       scan: scan,
       detach: function () {
         detached = true;
-        win.removeEventListener('copy', onCopy, true);
         seen = [];
         watched.forEach(function (w) {
           w.observer.disconnect();
@@ -667,41 +657,69 @@
 
   /* --------------------------------------------------------------- copy */
 
+  /** The positions of the marker captions in a header row. */
+  function markerColumns(captions) {
+    var out = [];
+    captions.forEach(function (c, i) { if (MARK_CAPTION.test(c.trim())) out.push(i); });
+    return out;
+  }
+
+  /** Tab-separated text without its marker columns; null when there are none or the rows do not line up. */
+  function stripText(text) {
+    var lines = text.split(/(\r\n|\n|\r)/);   // odd entries are the line ends
+    var header = lines[0].split('\t');
+    var drop = markerColumns(header);
+    if (!drop.length || drop.length === header.length) return null;
+    for (var i = 0; i < lines.length; i += 2) {
+      if (lines[i] === '') continue;
+      var cells = lines[i].split('\t');
+      if (cells.length !== header.length) return null;
+      lines[i] = cells.filter(function (c, n) { return drop.indexOf(n) < 0; }).join('\t');
+    }
+    return { text: lines.join(''), drop: drop };
+  }
+
   /**
-   * The text a copy of the selected rows should carry: the visible data
-   * columns, without the marker columns, tab-separated, header first. Null on
-   * a table without markers or without a selected row, so BC's copy stands.
-   * (Attaching this to the copy event is a separate decision; see the notes in
-   * the change description.)
+   * The HTML version (what Excel takes) without the same columns; null when it
+   * is not one plain table with those captions. It is parsed into a separate,
+   * inert document: nothing in it runs or reaches the page.
    */
-  function copyText(table) {
-    var layout = markerLayout(table);
-    if (!layout) return null;
-    var ths = table.querySelectorAll('thead th');
-    var keep = [];
-    for (var i = 0; i < ths.length; i++) {
-      var l = label(ths[i]);
-      if (!ths[i].classList.contains('ms-nav-hidden') && !MARK_CAPTION.test(l) && l !== '') keep.push(i);
-    }
-    var rows = Array.prototype.filter.call(table.querySelectorAll('tbody tr'), function (r) {
-      return r.children.length >= layout.size && isSelected(r);
-    });
-    if (!rows.length) return null;
-    // Every cell by its position in the row, then only the kept positions.
-    function pick(all) {
-      return keep.map(function (k) { return String(all[k] == null ? '' : all[k]).replace(/\s+/g, ' ').trim(); }).join('\t');
-    }
-    var headers = [];
-    for (i = 0; i < ths.length; i++) headers.push(label(ths[i]));
-    var out = [pick(headers)];
+  function stripHtml(html, drop) {
+    var parsed = new DOMParser().parseFromString(html, 'text/html');
+    var tables = parsed.querySelectorAll('table');
+    if (tables.length !== 1 || !tables[0].rows.length) return null;
+    var rows = Array.prototype.slice.call(tables[0].rows);
+    var size = rows[0].cells.length;
+    var captions = Array.prototype.map.call(rows[0].cells, function (c) { return c.textContent; });
+    if (markerColumns(captions).join() !== drop.join()) return null;
+    if (tables[0].querySelector('[colspan], [rowspan], col')) return null;
+    // BC ends its table with an empty row.
+    rows = rows.filter(function (r) { return r.cells.length > 0; });
+    if (!rows.every(function (r) { return r.cells.length === size; })) return null;
     rows.forEach(function (r) {
-      var cells = [];
-      for (var c = 0; c < r.children.length; c++) {
-        cells.push(r.children[c].textContent);
-      }
-      out.push(pick(cells));
+      for (var i = drop.length - 1; i >= 0; i--) r.deleteCell(drop[i]);
     });
-    return out.join('\n');
+    return parsed.documentElement.outerHTML;
+  }
+
+  /**
+   * Takes the marker columns out of what BC just put on the clipboard. Any
+   * other copy (a field's text, a list without markers, error details) has no
+   * marker caption in its first line and is left exactly as it is, and so is
+   * anything that does not parse as expected: both versions change or neither.
+   */
+  function stripCopy(data) {
+    var text = data ? data.getData('text/plain') : '';
+    if (!text || !/\$(CellStyle|RowStyle)/.test(text)) return;
+    var plain = stripText(text);
+    if (!plain) return;
+    var html = data.getData('text/html');
+    if (html) {
+      html = stripHtml(html, plain.drop);
+      if (html === null) return;
+      data.setData('text/html', html);
+    }
+    data.setData('text/plain', plain.text);
   }
 
   BCBuddy.StyleMarks = {
@@ -711,7 +729,7 @@
     readableText: readableText,
     markerLayout: markerLayout,
     paintTable: paintTable,
-    copyText: copyText,
+    stripCopy: stripCopy,
     attach: attach,
     MIN_CONTRAST: MIN_CONTRAST
   };
