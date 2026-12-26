@@ -159,6 +159,13 @@ async function run(mode, url) {
     await press(f, '#go-shortcuts');
     await sleep(1200);
     is('the shortcuts view lists shortcuts', await ev(f, `document.querySelectorAll('#list dd').length`) > 0);
+    // How far the first line of each explanation sits from the middle of its keys.
+    const off = await ev(f, `Math.max(...[...document.querySelectorAll('#list dd')].map(d => {
+      const key = d.previousElementSibling.querySelector('kbd').getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(d);
+      const line = range.getClientRects()[0];
+      return Math.abs((key.top + key.bottom) - (line.top + line.bottom)) / 2; }))`);
+    is('each explanation is level with its keys', off <= 1.5, off);
 
     await press(f, '#dock-close');
     await sleep(1000);

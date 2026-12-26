@@ -187,10 +187,10 @@ body {
   min-height: 64px;
   max-height: 240px;
   padding: 5px 8px;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.4;
 }
-.shot-error { flex: 0 0 100%; min-width: 0; font-size: 12px; color: var(--muted); }
+.shot-error { flex: 0 0 100%; min-width: 0; font-size: 14px; color: var(--muted); }
 .shot-error summary { cursor: pointer; }
 .shot-error pre {
   margin: 6px 0 0;
@@ -201,7 +201,7 @@ body {
   border-radius: var(--radius-small);
   background: var(--ground);
   color: var(--text);
-  font: 11.5px/1.45 Consolas, "Courier New", monospace;
+  font: 14px/1.45 Consolas, "Courier New", monospace;
   white-space: pre-wrap;
   word-break: break-word;
 }

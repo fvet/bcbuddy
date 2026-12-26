@@ -114,7 +114,9 @@
 .keys-look dl > dt:first-child,
 .keys-look dl > dd:nth-child(2) { border-top: 0; }
 .keys-look .keyline { display: block; white-space: nowrap; line-height: 2; }
-.keys-look dd { color: var(--muted); }
+/* A key line is twice the text size high and a line of text is less, so the
+   text starts that much lower: its first line sits level with the keys. */
+.keys-look dl > dd { padding-top: 13px; color: var(--muted); }
 
 .keys-look kbd {
   display: inline-block;

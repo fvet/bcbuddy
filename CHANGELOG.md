@@ -11,6 +11,8 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- The keyboard shortcuts line up with their keys, and the note next to a
+  screenshot and its error details have larger text.
 - The helpdesk address under the **Email** button is now a link that starts
   an email to it.
 - **Report a problem from a field with an error.** The popup that explains
