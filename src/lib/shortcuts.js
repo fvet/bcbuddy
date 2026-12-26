@@ -269,7 +269,8 @@
 
   /**
    * The keys of one shortcut as lines of at most KEYS_PER_LINE keys each, so
-   * a long combination wraps instead of widening the column. `make(tag,
+   * a long combination wraps instead of widening the column. An alternative
+   * (" / ") always starts a new line, its "/" staying behind. `make(tag,
    * className, text)` builds each node, so the page and the side panel share
    * the split. Returns an array of span.keyline elements, one per line.
    */
@@ -288,7 +289,10 @@
       line.appendChild(node);
     }
     keyParts(keys).forEach(function (alt, a) {
-      if (a) put(make('span', 'glue', '/'), false);
+      if (a) {
+        put(make('span', 'glue', '/'), false);
+        line = null;
+      }
       alt.forEach(function (combo, c) {
         if (c) put(make('span', 'glue', ','), false);
         combo.forEach(function (key, k) {

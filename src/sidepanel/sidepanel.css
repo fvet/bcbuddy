@@ -32,6 +32,10 @@ body {
 .panel-foot .link { font-size: 12px; }
 [hidden] { display: none !important; }
 
+/* The key caps a size up from the panel on the page, which shares
+   keys-look.css. */
+.keys-look kbd { font-size: 12px; }
+
 /* ---------- Help & feedback ---------- */
 
 /* The settings page's teal, in its light or dark shade. */
@@ -344,5 +348,5 @@ body {
 }
 .entry-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .entry-title { font-size: 14px; font-weight: 600; }
-.entry-note { font-size: 13px; color: var(--muted); }
+.entry-note { font-size: 14px; color: var(--muted); }
 .entry-go { flex: none; color: var(--muted); }
