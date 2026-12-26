@@ -11,6 +11,9 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- **Copy values** now also works on read-only text on a card, such as
+  **Contact Name** on a customer. Before, only links on a card had the icon.
+
 <!-- --8<-- [start:released] -->
 
 ## 1.1.7 — 2026-12-14

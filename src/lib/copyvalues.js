@@ -24,9 +24,8 @@
 // `.empty-anchor-link`, inside `table.ms-nav-grid-data-table` or
 // `.ms-nav-layout-factbox-content-area`, and not in a `.spa-lookup` dropdown.
 // That covers `td` grid cells and FactBox `div`s. Card fields use the same markup
-// in a FastTab (`.collapsibleTab`); there only a value that is a link
-// (`a.stringcontrol-read.value`, e.g. Balance (LCY)) qualifies, since plain text
-// can be selected with the mouse. Editable card fields also carry
+// in a FastTab (`.collapsibleTab`) and qualify too, plain text and links alike.
+// Editable card fields also carry
 // `.edit-container-read` but hold an `input` or `select`, never a value element. Editable cells are `.edit-container` without
 // `-read`, with an `input`. A `.right` cell (amounts) gets the icon on the left,
 // just before the text; every other cell gets it at its right edge. The text is
@@ -44,9 +43,8 @@
 /*
  * BC Buddy - copy values.
  *
- * Rest the mouse on a read-only value in a list, a FactBox or the Page
- * Inspection pane, or on a read-only field with a link on a card, and a small
- * copy icon appears in the cell; clicking it puts the value on the
+ * Rest the mouse on a read-only value in a list, a FactBox, a card or the Page
+ * Inspection pane, and a small copy icon appears in the cell; clicking it puts the value on the
  * clipboard, as BC shows it. Editable fields, check boxes and empty cells get
  * nothing.
  *
@@ -99,8 +97,7 @@
   var CELL_SEL = '.edit-container-read, ' + BRICK_SEL;
   // In lists, FactBoxes and Page Inspection every read-only value counts.
   var LIST_SEL = 'table.ms-nav-grid-data-table, .ms-nav-layout-factbox-content-area, ' + INSPECTOR_SEL;
-  // On a card (a FastTab), only a read-only value that is a link, such as
-  // Balance (LCY): text you can select with the mouse gets no icon there.
+  // Read-only fields on a card (a FastTab) count too.
   var CARD_SEL = '.collapsibleTab';
   // A lookup dropdown is a list to pick from; an icon there gets in the way.
   var LOOKUP_SEL = '.spa-lookup';
@@ -115,8 +112,8 @@
 
   /**
    * The value element of a cell that gets the icon, or null. The cell must be
-   * read-only and show something, in a list, a FactBox or Page Inspection, or
-   * be a link on a card.
+   * read-only and show something, in a list, a FactBox, a card or Page
+   * Inspection.
    */
   function valueOf(cell) {
     if (!cell || !cell.classList) return null;
@@ -130,9 +127,7 @@
     if (!value || value.classList.contains('empty') || value.classList.contains('empty-anchor-link')) return null;
     if (!textOf(value)) return null;
     if (cell.closest(LOOKUP_SEL)) return null;
-    if (cell.closest(LIST_SEL)) return value;
-    if (value.tagName === 'A' && cell.closest(CARD_SEL)) return value;
-    return null;
+    return cell.closest(LIST_SEL) || cell.closest(CARD_SEL) ? value : null;
   }
 
   /**

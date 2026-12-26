@@ -37,8 +37,8 @@ Click a question to see the answer.
     the mouse moves across the list.
 
     Fields you can type in get no icon on purpose: select the text and press
-    Ctrl+C. The same goes for plain text on a card, check boxes, empty cells and
-    very narrow columns.
+    Ctrl+C. Check boxes, empty cells and very narrow columns get no icon
+    either.
 
 ??? faq "A page stays narrow or in tiles"
 

@@ -8,11 +8,11 @@ page, so you can turn off whatever you do not like.
 Click an improvement to read more.
 
 <details class="faq" id="copy-values" markdown>
-<summary markdown="span"><span class="bcb-setting-icon">:settings-copy-values:</span>Copy values<span class="bcb-summary-text">A copy icon on any value in a list or FactBox</span></summary>
+<summary markdown="span"><span class="bcb-setting-icon">:settings-copy-values:</span>Copy values<span class="bcb-summary-text">A copy icon on any read-only value</span></summary>
 
 <p class="bcb-starts bcb-starts--on">On from the start</p>
 
-Rest the mouse on a value in a list or a FactBox for a moment, and a small copy
+Rest the mouse on a value in a list, a FactBox or a card for a moment, and a small copy
 icon appears next to it. Click it and the value is copied, exactly as Business
 Central shows it: an amount, a date, or a No. you could not select before
 because it is a link. The icon briefly turns into a tick.
@@ -25,8 +25,9 @@ because it is a link. The icon briefly turns into a tick.
 
     ![The same Customers list with no copy icon next to the numbers](assets/screenshots/crop-without-copy-values.png){ loading=lazy }
 
-On a card, fields that are a link get the icon too, such as **Balance (LCY)**.
-A field you can type in gets no icon: select its text and press Ctrl+C as usual.
+On a card, fields you cannot type in get the icon, such as **Balance (LCY)** or
+**Contact Name** on a customer. A field you can type in gets no icon: select its
+text and press Ctrl+C as usual.
 
 The **Page Inspection** pane (Ctrl+Alt+F1) has the icon too: on **Page**, on
 **Table**, and on the value of each field under **Table Fields**.
