@@ -11,6 +11,10 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+<!-- --8<-- [start:released] -->
+
+## 1.1.8 — 2026-12-26
+
 - The keyboard shortcuts line up with their keys, and the note next to a
   screenshot and its error details have larger text.
 - The helpdesk address under the **Email** button is now a link that starts
@@ -32,8 +36,6 @@ Build, packaging and refactoring work is deliberately left out — it is in the
   on its own line.
 - The keyboard shortcuts in the side panel no longer flash while you click
   around in Business Central.
-
-<!-- --8<-- [start:released] -->
 
 ## 1.1.7 — 2026-12-14
 
