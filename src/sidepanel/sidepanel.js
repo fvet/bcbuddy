@@ -236,18 +236,20 @@
 
   function follow(id, again) {
     if (id === tabId && tabPort && !again) return;
-    if (id !== tabId) bcOrigin = '';
+    // The list stays while the same tab is asked again: Business Central
+    // reports a finished load as you move around, and emptying the list until
+    // the answer is back makes the panel flash.
+    if (id !== tabId) { bcOrigin = ''; show(null); }
     if (tabPort) tabPort.disconnect();
     tabId = id;
     tabPort = null;
-    show(null);
     chrome.tabs.getZoom(id).then(function (factor) {
       if (id === tabId) zoom(factor);
     }).catch(function () {});
     var port;
     try {
       port = chrome.tabs.connect(id, { name: 'bcb-shortcuts', frameId: 0 });
-    } catch (e) { return; }
+    } catch (e) { show(null); return; }
     tabPort = port;
     port.onMessage.addListener(function (message) {
       if (port !== tabPort || !message) return;
@@ -294,7 +296,12 @@
     return dt;
   }
 
+  var drawn; // what the list shows now, so the same answer draws nothing
+
   function show(sections) {
+    var next = JSON.stringify(sections);
+    if (next === drawn) return;
+    drawn = next;
     list.textContent = '';
     empty.hidden = !!(sections && sections.length);
     if (!sections) return;
