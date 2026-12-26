@@ -2914,7 +2914,7 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
         .map(function (k) { return k + ':' + !!C.valueOf(cell(k)); }),
       ['menu:false', 'link:true', 'text:true', 'amount:true', 'empty:false', 'emptylink:false', 'bool:false',
         'hidden:false', 'edit:false', 'factbox:true',
-        'cardlink:true', 'card:false', 'cardedit:false', 'loose:false', 'lookup:false',
+        'cardlink:true', 'card:true', 'cardedit:false', 'loose:false', 'lookup:false',
         'inspage:true', 'insfield:true', 'insblank:false', 'brick:false']);
     check('copy values: a Page Inspection field copies its value, not its name',
       C.textOf(C.valueOf(cell('insfield'))), '00000021');
@@ -3009,7 +3009,7 @@ STORE[BCBuddy.STORAGE_KEY] = BCBuddy.normalize({
       over(cell('card'));
       return wait(C.REST_MS + 50);
     }).then(function () {
-      check('copy values: nothing on plain text on a card', showing(), false);
+      check('copy values: plain text on a card gets it too', showing(), true);
       over(cell('cardlink'));
       return wait(C.REST_MS + 50);
     }).then(function () {

@@ -578,7 +578,7 @@
   },
   "copyValuesToggle": {
     "message": "Copy values",
-    "description": "Label on the on/off switch that shows a copy icon on read-only values in Business Central lists, FactBoxes and the Page Inspection pane, and on read-only links on cards."
+    "description": "Label on the on/off switch that shows a copy icon on read-only values in Business Central lists, FactBoxes, cards and the Page Inspection pane."
   },
   "copyValuesDesc": {
     "message": "Rest the mouse on a value and click the icon to copy it.",
