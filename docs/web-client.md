@@ -208,7 +208,7 @@ opens the BC Buddy settings. Click **×** or the icon again to close it. A link 
 full list of shortcuts.
 
 <figure markdown>
-![The keyboard shortcuts side panel, listing the shortcuts on this page, on this card and anywhere](assets/screenshots/crop-with-keyboard-shortcuts.png){ loading=lazy width="260" }
+![The BC Buddy panel with the keyboard shortcuts on this page, in these lines and anywhere](assets/screenshots/crop-with-keyboard-shortcuts.png){ loading=lazy width="260" }
 </figure>
 
 Actions in a menu you have not opened yet are not listed: Business Central only

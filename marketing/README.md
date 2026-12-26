@@ -75,14 +75,14 @@ Check the result before using it: the top bar should show only
 | `with-week-numbers` | Same | on |
 | `without-current-line` | Sales order 101001 Adatum (several lines), click the **Description** of line 3; type nothing, leave with Escape | off |
 | `with-current-line` | Same | on |
-| `with-keyboard-shortcuts` | Sales order 101001, click the **Description** of line 3, then the BC Buddy icon (two people, before the gear) in the top bar and **Keyboard shortcuts**; take the whole window with the side panel open. Close the side panel with **×** afterwards. No "without" shot: the slide shows only the panel | on (keyboard shortcuts have no switch of their own) |
+| `with-keyboard-shortcuts` | Sales order 101001, click the **Description** of line 3, then the BC Buddy icon (two people, before the gear) in the top bar and **Keyboard shortcuts**; see *Shots with the BC Buddy panel* below. Close the panel with **×** afterwards. No "without" shot: the slide shows only the panel | on (keyboard shortcuts have no switch of their own) |
 | `without-striped-rows` | Sales Orders list (page 9305); Customers has too few rows | off |
 | `with-striped-rows` | Same | on, **Striped rows** switched on |
 | `crop-without-hide-factbox` | Customer card 20000, FactBox pane open (BC's own **i** button, top right) | on |
 | `crop-with-hide-factbox` | Same card, pane closed with the **i** button: the same click BC Buddy makes on a page nobody set. Open it again afterwards | on |
 | `without-env-colours` | Customers opened as `…/{tenant}/Production?company=CRONUS%20BE&page=22` | off |
 | `with-env-colours` | Same address, rule **PRODUCTION**: **Environment** equals `Production`, green, *Default* style with a corner banner | on |
-| `with-help-feedback` | Sales order 101004, BC Buddy icon in the top bar > **Report a problem**. Priorities set (say *Normal*, *High*, *Critical*) and a demo helpdesk address such as `helpdesk@example.com`. Two steps, each a short line and a screenshot (one **Region** of the lines, one **Whole screen**), with an arrow drawn on one. Take the whole window with the side panel open; never click **Email**, throw the report away with the bin afterwards. No "without" shot: the slide shows only the panel | on, **Help & feedback** switched on |
+| `with-help-feedback` | Sales order 101004, BC Buddy icon in the top bar > **Report a problem**. Priorities set (say *Normal*, *High*, *Critical*) and a demo helpdesk address such as `helpdesk@example.com`. Two steps, each a short line and a screenshot (one **Region** of the lines, one **Whole screen**), with an arrow drawn on one. See *Shots with the BC Buddy panel* below; never click **Email**, throw the report away with the bin afterwards. No "without" shot: the slide shows only the panel | on, **Help & feedback** switched on |
 
 Order of work, to switch BC Buddy as few times as possible: first every
 "with" shot plus copy values and maximize (BC Buddy on), then the maintainer
@@ -101,15 +101,31 @@ current line 100, 590, 1045, 794, then keep only the first 525 px (Type to
 Description; the columns further right have red error marks in CRONUS) ·
 pin action bar: cropped from the JPEG at 90, 55, size 910 × 185.
 Striped rows was taken later in a 1568×735 window: 45, 135, 1085, 700.
-Keyboard shortcuts needs the browser's side panel, which the Chrome tool
-cannot capture: the maintainer takes the window (page plus side panel,
-without tab strip and address bar, 1508×800), the logo, name and picture
-are painted over in the bar's colour, and the crop is 880, 0, 1508, 800
-(the top bar icon and the side panel). Help & feedback is taken the same way
-and cropped the same: `crop-with-help-feedback.png`. Hide the FactBox pane was taken in an
+Hide the FactBox pane was taken in an
 894×848 window, cropped to the page under the top bar: 60, 60, 834, 660 (this
 also leaves out an environment-colour frame or banner). Zoom at full scale: `scale` below 1 also
 shrinks the PNG it saves.
+
+### Shots with the BC Buddy panel
+
+The panel is an extension frame inside the page. Claude in Chrome captures it
+as a blank strip, and it stays blank in the window while Claude in Chrome is
+debugging the tab. So for these shots Claude captures the Chrome window with
+computer use, and the maintainer does the clicking:
+
+1. Claude resizes the window to 1296×888 and hides the name and logo (above).
+2. The maintainer closes the *started debugging this browser* bar, sets BC
+   Buddy's language to **English** and the helpdesk address to
+   `helpdesk@example.com`, presses **Ctrl** and **−** once, and opens the view
+   without reloading the tab.
+3. Claude captures the window and cuts out the page (1280×800 for
+   `store/screenshot-4` and `screenshot-8`, and for
+   `with-keyboard-shortcuts.jpg`) or the panel alone
+   (`crop-with-keyboard-shortcuts.png`, `crop-with-help-feedback.png`).
+
+The list of **On this page** is read when the panel opens: open the action bar
+tab first. Afterwards: **Ctrl+0**, throw the report away, and put the language
+and helpdesk address back.
 
 The tooltip of a button (where BC shows an action's shortcut) is the
 browser's own and never shows in a screenshot.
@@ -205,4 +221,4 @@ by asset URL. For a new screenshot, upload it (`asset: true`) and replace the
 | factbox | `/_blob/a6b12f951802a3baa0926db313607a65` | `crop-with-hide-factbox.png` |
 | envcolours | `/_blob/f45f098d2f97fa1261c3c5c82610bc54` | `without-env-colours.jpg` |
 | envcolours | `/_blob/34b09d6a87dde8d87ecdfd226505e1fc` | `with-env-colours.jpg` |
-| help | not uploaded yet: the slide points at the file directly (`../screenshots/crop-with-help-feedback.png`); upload it, then swap in the `/_blob/` id and add it to `$assets` | `crop-with-help-feedback.png` (the panel alone, 375 × 868) |
+| help | not uploaded yet: the slide points at the file directly (`../screenshots/crop-with-help-feedback.png`); upload it, then swap in the `/_blob/` id and add it to `$assets` | `crop-with-help-feedback.png` (the panel alone, 316 × 660) |
