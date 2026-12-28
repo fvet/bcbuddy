@@ -92,6 +92,7 @@ To point something out, click **Draw on this screenshot**:
 
 - **Arrow** and **Box** to show where to look,
 - **Pen** to draw freely, with a colour of your choice,
+- **Crop** to keep only the part that matters,
 - **Blur** to hide a name, an amount or anything else that is private,
 - **Undo** (**Ctrl+Z**) takes back the last stroke, **Clear all** starts
   the drawing over.
@@ -101,7 +102,7 @@ to leave the screenshot out.
 
 ### 3. Send it
 
-Click **Email**. BC Buddy creates the email, with the screenshots inside, and
+Click **Open email**. BC Buddy creates the email, with the screenshots inside, and
 opens it in your email app. Check it and click **Send**. The address it goes
 to is shown under the button.
 
@@ -110,7 +111,7 @@ downloads. Say yes, and from then on the email opens by itself. Said no? Then
 the email is saved in your Downloads folder: open it from the top of the
 browser.
 
-Other ways are under the arrow next to **Email**:
+Other ways are under the arrow next to **Open email**:
 
 - **Email (draft)**: opens a new email in your email app and puts the report on
   the clipboard. Click in the email and press **Ctrl+V**.
@@ -118,10 +119,10 @@ Other ways are under the arrow next to **Email**:
   email or a ticket.
 - **Copy**: puts the report on the clipboard, to paste anywhere.
 
-Text left in the box when you click **Email** counts as the last step, without
+Text left in the box when you click **Open email** counts as the last step, without
 a screenshot.
 
-Once the report is out, **Email** turns into **Done**. Click it when the
+Once the report is out, **Open email** turns into **Done**. Click it when the
 email is sent: that throws the report away and closes the panel. Need another
 way after all? The arrow still has them all.
 
@@ -161,7 +162,7 @@ way after all? The arrow still has them all.
 
     The panel does not know where to send the report yet. Ask your helpdesk or
     IT department, or fill in the address yourself under **Help & feedback** in
-    the settings. Until then **Download** takes the place of **Email**: save
+    the settings. Until then **Download** takes the place of **Open email**: save
     the report and attach it to an email yourself.
 
 ??? faq "I cannot take a screenshot"

@@ -1052,7 +1052,7 @@
     "description": "Shown instead of the intro when the limit is hit. $1 is the limit."
   },
   "spSend": {
-    "message": "Email",
+    "message": "Open email",
     "description": "Main button at the end of the Help & feedback panel: opens the report as a new email, screenshots included."
   },
   "spSendHint": {
@@ -1155,6 +1155,14 @@
     "message": "Clear all",
     "description": "Annotation tooltip: removes everything drawn on the screenshot."
   },
+  "spToolCrop": {
+    "message": "Crop",
+    "description": "Annotation tooltip: keep only the part of the screenshot you drag around."
+  },
+  "spEditorTitle": {
+    "message": "Edit screenshot",
+    "description": "Title of the window of the annotation editor."
+  },
   "spEditorSave": {
     "message": "Save (Enter)",
     "description": "Tooltip of the save button in the annotation editor."
@@ -1180,7 +1188,7 @@
     "description": "Last step in the Email (draft) dialog."
   },
   "spDoneFallback": {
-    "message": "No email opened? Choose Download or Email, and open the file.",
+    "message": "No email opened? Choose Download or Open email, and open the file.",
     "description": "Note in the Email (draft) dialog. Download and Email are the button labels (spSaveReport, spSend)."
   },
   "spDoneWebmail": {

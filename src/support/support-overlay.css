@@ -63,22 +63,50 @@
   inset: 0 !important;
   z-index: 2147483647 !important;
   display: flex !important;
-  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  background: rgba(0, 0, 0, 0.82) !important;
+  background: rgba(0, 0, 0, 0.55) !important;
   padding: 20px !important;
-  gap: 10px !important;
   box-sizing: border-box !important;
 }
 
-#bcb-sp-ed-canvas {
+/* The editor is a window: title, screenshot, buttons at the bottom. */
+#bcb-sp-ed-win {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: min(520px, 100%) !important;
   max-width: 100% !important;
-  max-height: calc(100vh - 116px) !important;
+  max-height: 100% !important;
+  background: #ffffff !important;
+  border-radius: 10px !important;
+  box-shadow: 0 16px 56px rgba(0, 0, 0, 0.45) !important;
+  font-family: "Segoe UI", system-ui, Arial, sans-serif !important;
+  user-select: none !important;
+}
+
+#bcb-sp-ed-title {
+  flex-shrink: 0 !important;
+  padding: 14px 20px 10px !important;
+  color: #1b1e23 !important;
+  font: 600 18px/24px "Segoe UI", system-ui, Arial, sans-serif !important;
+}
+
+#bcb-sp-ed-body {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1px 20px 12px !important;
+}
+
+/* The two caps leave room for the window around the screenshot. No border or
+   padding here: the pointer is mapped onto the canvas by its box. */
+#bcb-sp-ed-canvas {
+  flex: none !important;
+  max-width: calc(100vw - 80px) !important;
+  max-height: calc(100vh - 165px) !important;
   display: block !important;
   cursor: crosshair !important;
-  box-shadow: 0 6px 40px rgba(0, 0, 0, 0.6) !important;
-  border-radius: 3px !important;
+  box-shadow: 0 0 0 1px #d9dde3 !important;
   background: #ffffff !important;
 }
 
@@ -87,18 +115,14 @@
   display: flex !important;
   align-items: center !important;
   gap: 3px !important;
-  background: #1a1f27 !important;
-  border-radius: 12px !important;
-  padding: 7px 10px !important;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55) !important;
-  user-select: none !important;
-  font-family: "Segoe UI", system-ui, Arial, sans-serif !important;
+  border-top: 1px solid #e3e6ea !important;
+  padding: 10px 20px !important;
 }
 
 .bcb-sp-eb-tool, .bcb-sp-eb-ok, .bcb-sp-eb-no {
   height: 32px !important;
   border: none !important;
-  border-radius: 7px !important;
+  border-radius: 6px !important;
   cursor: pointer !important;
   display: flex !important;
   align-items: center !important;
@@ -108,38 +132,40 @@
   transition: background 0.1s, color 0.1s !important;
 }
 
-.bcb-sp-eb-tool { width: 32px !important; background: transparent !important; color: #8a95a3 !important; }
-.bcb-sp-eb-tool:hover { background: rgba(255,255,255,0.1) !important; color: #ffffff !important; }
+.bcb-sp-eb-tool { width: 32px !important; background: transparent !important; color: #424a55 !important; }
+.bcb-sp-eb-tool:hover { background: #eef0f3 !important; color: #1b1e23 !important; }
 .bcb-sp-eb-tool.bcb-sp-eb-on { background: #007a83 !important; color: #ffffff !important; }
 
 .bcb-sp-eb-color {
   width: 22px !important; height: 22px !important;
   border-radius: 50% !important;
-  border: 2.5px solid rgba(255,255,255,0.25) !important;
+  border: 2.5px solid rgba(0, 0, 0, 0.15) !important;
   cursor: pointer !important; padding: 0 !important; flex-shrink: 0 !important;
   transition: transform 0.1s, border-color 0.1s !important;
   margin: 0 3px !important;
 }
-.bcb-sp-eb-color:hover { transform: scale(1.15) !important; border-color: rgba(255,255,255,0.7) !important; }
+.bcb-sp-eb-color:hover { transform: scale(1.15) !important; border-color: rgba(0, 0, 0, 0.4) !important; }
 
-.bcb-sp-eb-sep { width: 1px !important; height: 20px !important; background: rgba(255, 255, 255, 0.12) !important; margin: 0 4px !important; flex-shrink: 0 !important; }
+.bcb-sp-eb-sep { width: 1px !important; height: 20px !important; background: #d9dde3 !important; margin: 0 6px !important; flex-shrink: 0 !important; }
+.bcb-sp-eb-gap { flex: 1 1 16px !important; }
 
 /* Save carries a word: it is the one button a first-time user must find.
    The BC Buddy teal, as on the side panel's buttons. */
-.bcb-sp-eb-ok {
-  padding: 0 12px 0 10px !important; gap: 6px !important;
-  background: #007a83 !important; color: #ffffff !important;
+.bcb-sp-eb-ok, .bcb-sp-eb-no {
+  padding: 0 14px !important; gap: 6px !important;
   font: 600 13px/1 "Segoe UI", system-ui, Arial, sans-serif !important;
 }
+.bcb-sp-eb-ok { background: #007a83 !important; color: #ffffff !important; }
 .bcb-sp-eb-ok:hover { background: #00676f !important; }
 
-.bcb-sp-eb-no { width: 32px !important; background: #2e3440 !important; color: #8a95a3 !important; }
-.bcb-sp-eb-no:hover { background: #c4314b !important; color: #ffffff !important; }
+.bcb-sp-eb-no { margin-left: 5px !important; background: #ffffff !important; color: #1b1e23 !important; border: 1px solid #c8cdd4 !important; }
+.bcb-sp-eb-no:hover { background: #eef0f3 !important; }
 
 #bcb-sp-col-pick {
   position: fixed !important;
   z-index: 2147483649 !important;
   background: #ffffff !important;
+  border: 1px solid #d9dde3 !important;
   border-radius: 10px !important;
   padding: 10px !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4) !important;

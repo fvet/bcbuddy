@@ -102,7 +102,7 @@ More on the website: [Rules](https://fvet.github.io/bcbuddy/matching/) ·
 
 Something does not work? Click the BC Buddy icon in the top bar of Business
 Central and choose **Report a problem**. Write what you did, take a screenshot
-of each step, draw an arrow or blur what is private, and click **Email**: BC
+of each step, draw an arrow or blur what is private, and click **Open email**: BC
 Buddy creates the email to your helpdesk, with the screenshots, the company
 and the environment already in it. On an error message, click **Report a
 problem** next to **Share details**: the screenshot and the error details are

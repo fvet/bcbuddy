@@ -37,7 +37,7 @@
   <div id="view-home" class="view" hidden>
     <nav class="entries">
       <button type="button" class="entry" id="go-bug" hidden>
-        <svg class="entry-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14.5v-12M3.5 2.5h8.5l-2 3 2 3H3.5"/></svg>
+        <svg class="entry-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6.5v-3a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M5 5.5h.01M7.5 5.5H11M5 8h.01M7.5 8H9M5 10.5h.01M11.5 8.5l3.5 6H8zM11.5 11v1.2M11.5 13.4h.01"/></svg>
         <span class="entry-text">
           <span class="entry-title" data-i18n="bpBug">Report a problem</span>
           <span class="entry-note" data-i18n="bpBugNote">Something does not work as it should</span>
@@ -132,7 +132,7 @@
         <div class="row split dd">
           <button type="button" class="btn grow tall" id="help-send" disabled data-i18n-title="spSendHint">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7 12 13 2 7"/></svg>
-            <span data-i18n="spSend">Email</span>
+            <span data-i18n="spSend">Open email</span>
           </button>
           <button type="button" class="btn grow tall" id="help-dl" disabled hidden data-i18n-title="spSaveReportHint">
             <svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M7.5 1.5v8M4.5 7 7.5 10 10.5 7M2.5 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -148,7 +148,7 @@
           <div class="dd-menu up" id="help-send-menu" role="menu" hidden>
             <button type="button" class="dd-opt" role="menuitem" data-value="email" hidden>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7 12 13 2 7"/></svg>
-              <span class="dd-opt-text"><span data-i18n="spSend">Email</span><span class="dd-opt-note" data-i18n="spSendHint">Open the report as a new email, with the screenshots inside</span></span>
+              <span class="dd-opt-text"><span data-i18n="spSend">Open email</span><span class="dd-opt-note" data-i18n="spSendHint">Open the report as a new email, with the screenshots inside</span></span>
             </button>
             <button type="button" class="dd-opt" role="menuitem" data-value="draft">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7 12 13 2 7"/></svg>
@@ -191,7 +191,7 @@
     <dialog id="help-draft" class="dialog" aria-labelledby="help-draft-title">
       <h2 id="help-draft-title" data-i18n="spDoneTitle">One more step in your email app</h2>
       <ol class="steps" id="help-draft-steps"></ol>
-      <p class="note" data-i18n="spDoneFallback">No email opened? Choose Download or Email, and open the file.</p>
+      <p class="note" data-i18n="spDoneFallback">No email opened? Choose Download or Open email, and open the file.</p>
       <p class="note" data-i18n="spDoneWebmail">Using Gmail or Outlook on the web? Pictures often do not paste there: use Download and attach the file.</p>
       <div class="dialog-actions">
         <button type="button" class="btn primary" id="help-draft-ok" data-i18n="spOk">OK</button>

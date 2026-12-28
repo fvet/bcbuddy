@@ -22,6 +22,8 @@
   var DOCK_ID = 'bcb-dock';
   var OPEN_ATTR = 'data-bcb-keys-open';
   var FOLD_ATTR = 'data-bcb-keys-collapsed';
+  // BC takes the panel's room back for a moment (content.css).
+  var FULL_ATTR = 'data-bcb-dock-full';
   // Longer than the panel waits before it saves the draft (help.js).
   var DROP_MS = 700;
 
@@ -104,6 +106,7 @@
     function close() {
       if (!open) return;
       open = false;
+      doc.documentElement.removeAttribute(FULL_ATTR);
       paint();
       win.clearTimeout(dropTimer);
       dropTimer = win.setTimeout(dropFrame, DROP_MS);
@@ -129,8 +132,16 @@
         folded = true;
         paint();
       },
-      /** Out of the picture while a screenshot is taken. */
-      setCapturing: function (on) { if (host) host.style.visibility = on ? 'hidden' : ''; },
+      /**
+       * Out of the picture while a screenshot is taken. full: BC also gets the
+       * panel's room, for a shot of the whole window. Not for a selected area,
+       * which was drawn on the page as it is laid out now.
+       */
+      setCapturing: function (on, full) {
+        if (host) host.style.visibility = on ? 'hidden' : '';
+        if (on && full && open) doc.documentElement.setAttribute(FULL_ATTR, '');
+        else doc.documentElement.removeAttribute(FULL_ATTR);
+      },
       isOpen: function () { return open; },
       detach: function () {
         close();

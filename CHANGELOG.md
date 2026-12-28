@@ -11,6 +11,11 @@ Build, packaging and refactoring work is deliberately left out — it is in the
 
 ## Unreleased
 
+- A **Whole screen** screenshot no longer has an empty strip where the BC Buddy
+  panel is: Business Central uses the full width for the picture.
+- **Crop a screenshot.** The screenshot editor has a new **Crop** button: drag
+  around the part you want to keep. **Undo** brings the rest back.
+
 <!-- --8<-- [start:released] -->
 
 ## 1.1.8 — 2026-12-26

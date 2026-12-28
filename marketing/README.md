@@ -82,7 +82,7 @@ Check the result before using it: the top bar should show only
 | `crop-with-hide-factbox` | Same card, pane closed with the **i** button: the same click BC Buddy makes on a page nobody set. Open it again afterwards | on |
 | `without-env-colours` | Customers opened as `…/{tenant}/Production?company=CRONUS%20BE&page=22` | off |
 | `with-env-colours` | Same address, rule **PRODUCTION**: **Environment** equals `Production`, green, *Default* style with a corner banner | on |
-| `with-help-feedback` | Sales order 101004, BC Buddy icon in the top bar > **Report a problem**. Priorities set (say *Normal*, *High*, *Critical*) and a demo helpdesk address such as `helpdesk@example.com`. Two steps, each a short line and a screenshot (one **Region** of the lines, one **Whole screen**), with an arrow drawn on one. See *Shots with the BC Buddy panel* below; never click **Email**, throw the report away with the bin afterwards. No "without" shot: the slide shows only the panel | on, **Help & feedback** switched on |
+| `with-help-feedback` | Sales order 101004, BC Buddy icon in the top bar > **Report a problem**. Priorities set (say *Normal*, *High*, *Critical*) and a demo helpdesk address such as `helpdesk@example.com`. Two steps, each a short line and a screenshot (one **Region** of the lines, one **Whole screen**), with an arrow drawn on one. See *Shots with the BC Buddy panel* below; never click **Open email**, throw the report away with the bin afterwards. No "without" shot: the slide shows only the panel | on, **Help & feedback** switched on |
 
 Order of work, to switch BC Buddy as few times as possible: first every
 "with" shot plus copy values and maximize (BC Buddy on), then the maintainer
