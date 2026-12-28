@@ -146,7 +146,7 @@ Click a question to see the answer.
 
     Look at the top right of the browser for the download and open the file:
     it opens in your email app. Or use **Email (draft)** under the arrow next
-    to **Email**, and press **Ctrl+V** in the new email. In Gmail or Outlook on
+    to **Open email**, and press **Ctrl+V** in the new email. In Gmail or Outlook on
     the web, pictures often do not paste: use **Download** and attach the file.
     See [Help & feedback](help-feedback.md#when-something-does-not-work).
 

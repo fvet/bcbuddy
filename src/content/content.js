@@ -248,9 +248,11 @@
           // a tab; so would another content script, which cannot send this.
           if (sender.tab && String(sender.url || '').indexOf(chrome.runtime.getURL('/')) !== 0) return;
           if (message.type === 'bcb:dock-capturing') {
-            if (state.dock) state.dock.setCapturing(!!message.on);
-            // Answer once the page has been painted without the panel.
-            requestAnimationFrame(function () { setTimeout(function () { sendResponse(true); }, 50); });
+            var full = !!message.on && message.full === true;
+            if (state.dock) state.dock.setCapturing(!!message.on, full);
+            // Answer once the page has been painted without the panel; BC
+            // needs longer to lay itself out over the full width.
+            requestAnimationFrame(function () { setTimeout(function () { sendResponse(true); }, full ? 400 : 50); });
             return true;
           }
           if (message.type === 'bcb:dock-close' || message.type === 'bcb:dock-fold') {

@@ -34,6 +34,7 @@ const TOP = `<!DOCTYPE html><html lang="en-US"><title>Vendors - CRONUS</title><b
 // The client frame: one page, and window.tip() for the popup of a field with
 // an error, whose Share details menu copies as BC's does.
 const FRAME = `<!DOCTYPE html><body style="font:14px sans-serif"><div class="spa-container"><div class="spa-view"><h1>Vendor card (test page)</h1></div></div>
+<div style="position:fixed;right:0;top:0;bottom:0;width:24px;background:#c00000"></div>
 <script>
 window.tip = () => {
   const t = document.createElement('div');
@@ -211,6 +212,72 @@ async function run(mode, url) {
     is('on the report', await view(f) === 'help', await view(f));
     is('with a screenshot as a step', await ev(f, `document.querySelectorAll('#help-thumbs img').length`) === 1);
     is('and the error as its text', /Country code/.test(await ev(f, `document.getElementById('help-thumbs').textContent`)));
+
+    // The drawing editor lives in a closed shadow root: only DevTools sees in.
+    await press(f, '#help-thumbs .thumb-edit');
+    await sleep(1500);
+    const tree = await page.send('DOM.getDocument', { depth: -1, pierce: true });
+    const find = (n, key) => {
+      const a = n.attributes || [];
+      for (let i = 0; i < a.length; i += 2) if (a[i] === 'id' && a[i + 1] === key) return n;
+      for (const c of [...(n.children || []), ...(n.shadowRoots || []), ...(n.contentDocument ? [n.contentDocument] : [])]) {
+        const hit = find(c, key);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const box = async key => {
+      const n = find(tree.result.root, key);
+      if (!n) return null;
+      const q = (await page.send('DOM.getBoxModel', { nodeId: n.nodeId })).result.model.border;
+      return { left: q[0], top: q[1], right: q[4], bottom: q[5] };
+    };
+    const win = await box('bcb-sp-ed-win');
+    const bar = await box('bcb-sp-ed-bar');
+    const shot = await box('bcb-sp-ed-canvas');
+    const inner = await ev(page, `[innerWidth, innerHeight]`);
+    is('the editor is a window that fits the page', !!win && win.left >= 0 && win.top >= 0 && win.right <= inner[0] && win.bottom <= inner[1], { win, inner });
+    is('with the screenshot above the buttons, all inside it', !!win && !!bar && !!shot &&
+      shot.top > win.top && shot.bottom <= bar.top && bar.bottom <= win.bottom + 1 && shot.left >= win.left && shot.right <= win.right, { win, shot, bar });
+    if (process.env.BCB_SHOTS) {
+      const png = await page.send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(process.env.BCB_SHOTS, `editor-${path.basename(exe, '.exe')}-${mode}.png`), Buffer.from(png.result.data, 'base64'));
+    }
+    // Crop: drag from well inside the screenshot to past its corner, save.
+    const key = async (name, code, vk, modifiers = 0) => {
+      for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: vk, modifiers });
+    };
+    const size = () => ev(f, `(async()=>{const i=document.querySelector('#help-thumbs img');await i.decode();return [i.naturalWidth,i.naturalHeight]})()`);
+    const whole = await size();
+    const tool = await box('bcb-sp-ed-crop');
+    await click(page, [(tool.left + tool.right) / 2, (tool.top + tool.bottom) / 2]);
+    await mouse(page, 'mousePressed', (shot.left + shot.right) / 2, (shot.top + shot.bottom) / 2);
+    await mouse(page, 'mouseMoved', shot.right + 8, shot.bottom + 8, { buttons: 1 });
+    await mouse(page, 'mouseReleased', shot.right + 8, shot.bottom + 8);
+    await sleep(300);
+    await key('Enter', 'Enter', 13);
+    await sleep(1500);
+    const part = await size();
+    is('Crop keeps the part dragged around', Math.abs(part[0] - whole[0] / 2) <= 3 && Math.abs(part[1] - whole[1] / 2) <= 3, { whole, part });
+    // Reopened, the crop is still there and Undo takes it back.
+    await press(f, '#help-thumbs .thumb-edit');
+    await sleep(1500);
+    await key('z', 'KeyZ', 90, 2);
+    await key('Enter', 'Enter', 13);
+    await sleep(1500);
+    const undone = await size();
+    is('Undo brings the whole screenshot back', undone[0] === whole[0] && undone[1] === whole[1], { whole, undone });
+
+    // Whole screen: BC takes the panel's room, so its own right edge (the red
+    // bar) is at the right edge of the picture, and gives it up again after.
+    const narrow = (await state()).bc;
+    await press(f, '#help-add-full');
+    await sleep(2500);
+    const edgeColour = await ev(f, `(async()=>{const l=document.querySelectorAll('#help-thumbs img');const i=l[l.length-1];await i.decode();
+      const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);
+      return [l.length,...x.getImageData(c.width-20,Math.round(c.height/2),1,1).data.slice(0,3)]})()`);
+    is('Whole screen leaves no strip for the panel', edgeColour[0] === 2 && edgeColour[1] > 150 && edgeColour[2] < 60, edgeColour);
+    is('and BC makes room again', (await state()).bc === narrow, { narrow, now: (await state()).bc });
 
     is('the address under Email is a mailto link',
       await ev(f, `document.querySelector('#help-sends-to a')?.getAttribute('href')`) === 'mailto:helpdesk@example.com');

@@ -393,7 +393,9 @@ html[data-bcb-newtab] .spa-view[data-bcb-origin] ~ .spa-view {
 #bcb-dock[hidden] { display: none; }
 html[data-bcb-keys-collapsed] #bcb-dock::before { display: none; }
 
-html[data-bcb-keys-open] iframe.designer-client-frame {
+/* data-bcb-dock-full: while "Whole screen" takes its picture, BC has the whole
+   width, so the shot has no empty strip where the hidden panel is. */
+html[data-bcb-keys-open]:not([data-bcb-dock-full]) iframe.designer-client-frame {
   width: calc(100% - var(--bcb-keys-w, 400px)) !important;
   max-width: calc(100% - var(--bcb-keys-w, 400px)) !important;
 }

@@ -328,10 +328,17 @@
       canvas.id  = 'bcb-sp-ed-canvas';
       var ctx2d  = canvas.getContext('2d');
 
+      // The whole capture with its drawings. The canvas on screen shows the
+      // part of it the last crop left, so drawings keep their place and a
+      // crop is undone like any of them.
+      var full    = document.createElement('canvas');
+      var fullCtx = full.getContext('2d');
+      var view    = { x: 0, y: 0, w: 0, h: 0 };
+
       var baseImg = new Image();
       baseImg.onload = function () {
-        canvas.width  = baseImg.naturalWidth;
-        canvas.height = baseImg.naturalHeight;
+        full.width  = baseImg.naturalWidth;
+        full.height = baseImg.naturalHeight;
         render();
       };
       baseImg.onerror = function () { close(null); };
@@ -358,7 +365,11 @@
       var btnBlur = toolBtn('bcb-sp-eb-tool', t('spToolBlur'),
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="4" height="4" rx="0.5"/><rect x="10" y="4" width="4" height="4" rx="0.5" opacity="0.5"/><rect x="16" y="4" width="4" height="4" rx="0.5"/><rect x="4" y="10" width="4" height="4" rx="0.5" opacity="0.5"/><rect x="10" y="10" width="4" height="4" rx="0.5"/><rect x="16" y="10" width="4" height="4" rx="0.5" opacity="0.5"/><rect x="4" y="16" width="4" height="4" rx="0.5"/><rect x="10" y="16" width="4" height="4" rx="0.5" opacity="0.5"/><rect x="16" y="16" width="4" height="4" rx="0.5"/></svg>');
 
-      var TOOLS = [['arrow', btnArrow], ['draw', btnDraw], ['box', btnBox], ['blur', btnBlur]];
+      var btnCrop = toolBtn('bcb-sp-eb-tool', t('spToolCrop'),
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/></svg>');
+      btnCrop.id = 'bcb-sp-ed-crop';
+
+      var TOOLS = [['arrow', btnArrow], ['draw', btnDraw], ['box', btnBox], ['blur', btnBlur], ['crop', btnCrop]];
       function selectTool(name) {
         tool = name;
         TOOLS.forEach(function (other) {
@@ -392,8 +403,8 @@
             if (!e.isTrusted) return;
             color = c;
             btnColor.style.setProperty('background', c, '');
-            // Blur has no colour; picking one means a coloured tool is next.
-            if (tool === 'blur') selectTool('arrow');
+            // Blur and crop have no colour; picking one means a coloured tool is next.
+            if (tool === 'blur' || tool === 'crop') selectTool('arrow');
             closeColorPicker();
           });
           colPop.appendChild(b);
@@ -444,32 +455,52 @@
       var btnOk = toolBtn('bcb-sp-eb-ok', t('spEditorSave'),
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' +
         '<span>' + esc(t('spEditorSaveShort')) + '</span>');
-      var btnNo = toolBtn('bcb-sp-eb-no', t('spEditorCancel'), ICON_X);
+      var btnNo = toolBtn('bcb-sp-eb-no', t('spEditorCancel'), '');
+      btnNo.textContent = t('spDiscardNo');
 
       bar.appendChild(btnArrow);
       bar.appendChild(btnDraw);
       bar.appendChild(btnBox);
       bar.appendChild(btnBlur);
+      bar.appendChild(btnCrop);
       bar.appendChild(sep());
       bar.appendChild(btnColor);
       bar.appendChild(sep());
       bar.appendChild(btnUndo);
       bar.appendChild(btnClear);
-      bar.appendChild(sep());
+      // Save and Cancel sit apart from the tools, on the right.
+      var gap = document.createElement('div');
+      gap.className = 'bcb-sp-eb-gap';
+      bar.appendChild(gap);
       bar.appendChild(btnOk);
       bar.appendChild(btnNo);
 
-      ed.appendChild(canvas);
-      ed.appendChild(bar);
+      // A window of its own: title, the screenshot, the buttons at the bottom.
+      var win = document.createElement('div');
+      win.id = 'bcb-sp-ed-win';
+      win.setAttribute('role', 'dialog');
+      win.setAttribute('aria-labelledby', 'bcb-sp-ed-title');
+      var title = document.createElement('div');
+      title.id = 'bcb-sp-ed-title';
+      title.textContent = t('spEditorTitle');
+      var body = document.createElement('div');
+      body.id = 'bcb-sp-ed-body';
+      body.appendChild(canvas);
+      win.appendChild(title);
+      win.appendChild(body);
+      win.appendChild(bar);
+      ed.appendChild(win);
       layer().appendChild(ed);
 
+      // In the capture's own pixels, and never outside what is on screen.
       function coords(e) {
         var r = canvas.getBoundingClientRect();
         return {
-          x: (e.clientX - r.left) * (canvas.width  / r.width),
-          y: (e.clientY - r.top)  * (canvas.height / r.height)
+          x: view.x + clamp((e.clientX - r.left) * (canvas.width  / r.width), view.w),
+          y: view.y + clamp((e.clientY - r.top)  * (canvas.height / r.height), view.h)
         };
       }
+      function clamp(v, max) { return Math.max(0, Math.min(max, v)); }
 
       canvas.addEventListener('mousedown', function (e) {
         if (e.button !== 0 || !e.isTrusted) return;
@@ -480,55 +511,92 @@
         else { arrowStart = p; }
       });
 
-      canvas.addEventListener('mousemove', function (e) {
-        if (!drawing) return;
+      // On the whole layer, so a drag that runs past the screenshot's edge
+      // still ends where the button is let go: a crop usually goes that far.
+      ed.addEventListener('mousemove', function (e) {
+        if (!drawing || !e.isTrusted) return;
         var p = coords(e);
         if (arrowStart) {
-          render();
           var s = arrowStart;
-          if (tool === 'arrow') paintArrow(ctx2d, s.x, s.y, p.x, p.y, color);
-          else if (tool === 'box') paintBox(ctx2d, s.x, s.y, p.x, p.y, color);
-          else paintBlur(ctx2d, s.x, s.y, p.x, p.y);
+          if (tool === 'crop') { render(); shade(s, p); }
+          else render({ type: tool, x1: s.x, y1: s.y, x2: p.x, y2: p.y, color: color });
         } else if (freePath) {
           freePath.pts.push(p);
-          render(); paintPath(ctx2d, freePath.pts, color);
+          render(freePath);
         }
       });
 
-      function commitDraw(e) {
-        if (!drawing) return;
+      ed.addEventListener('mouseup', function (e) {
+        if (!drawing || !e.isTrusted) return;
         drawing = false;
-        var p = e ? coords(e) : null;
+        var p = coords(e);
         if (arrowStart) {
-          if (p) {
-            var dx = p.x - arrowStart.x, dy = p.y - arrowStart.y;
-            // Box and blur need some size both ways; an arrow only length.
-            var big = tool === 'arrow' ? dx * dx + dy * dy > 25 : Math.abs(dx) > 4 && Math.abs(dy) > 4;
-            if (big) {
-              add({ type: tool, x1: arrowStart.x, y1: arrowStart.y, x2: p.x, y2: p.y, color: color });
-            }
-          }
+          var dx = Math.abs(p.x - arrowStart.x), dy = Math.abs(p.y - arrowStart.y);
+          // An arrow only needs length, box and blur some size both ways,
+          // and a crop enough to be a picture.
+          var big = tool === 'arrow' ? dx * dx + dy * dy > 25
+            : tool === 'crop' ? dx > 20 && dy > 20 : dx > 4 && dy > 4;
+          if (big) add({ type: tool, x1: arrowStart.x, y1: arrowStart.y, x2: p.x, y2: p.y, color: color });
           arrowStart = null;
         } else if (freePath) {
           if (freePath.pts.length > 2) add(freePath);
           freePath = null;
         }
         render();
+      });
+
+      /** Darkens what a crop from s to p would cut off. */
+      function shade(s, p) {
+        var x = Math.min(s.x, p.x) - view.x, y = Math.min(s.y, p.y) - view.y;
+        var w = Math.abs(p.x - s.x), h = Math.abs(p.y - s.y);
+        ctx2d.save();
+        ctx2d.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx2d.fillRect(0, 0, view.w, y);
+        ctx2d.fillRect(0, y + h, view.w, view.h - y - h);
+        ctx2d.fillRect(0, y, x, h);
+        ctx2d.fillRect(x + w, y, view.w - x - w, h);
+        ctx2d.strokeStyle = '#ffffff'; ctx2d.lineWidth = 2;
+        ctx2d.strokeRect(x, y, w, h);
+        ctx2d.restore();
       }
 
-      canvas.addEventListener('mouseup', commitDraw);
-      canvas.addEventListener('mouseleave', function () { if (drawing) commitDraw(null); });
+      /** The part of the capture the last crop left, within the capture. */
+      function cropped() {
+        for (var i = annotations.length - 1; i >= 0; i--) {
+          var a = annotations[i];
+          if (a.type !== 'crop') continue;
+          var x = Math.round(clamp(Math.min(a.x1, a.x2), full.width - 1));
+          var y = Math.round(clamp(Math.min(a.y1, a.y2), full.height - 1));
+          return {
+            x: x, y: y,
+            w: Math.max(1, Math.round(clamp(Math.max(a.x1, a.x2), full.width)) - x),
+            h: Math.max(1, Math.round(clamp(Math.max(a.y1, a.y2), full.height)) - y)
+          };
+        }
+        return { x: 0, y: 0, w: full.width, h: full.height };
+      }
 
-      function render() {
-        if (!canvas.width) return;
-        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
-        ctx2d.drawImage(baseImg, 0, 0);
-        annotations.forEach(function (a) {
-          if (a.type === 'arrow') paintArrow(ctx2d, a.x1, a.y1, a.x2, a.y2, a.color);
-          else if (a.type === 'box') paintBox(ctx2d, a.x1, a.y1, a.x2, a.y2, a.color);
-          else if (a.type === 'blur') paintBlur(ctx2d, a.x1, a.y1, a.x2, a.y2);
-          else paintPath(ctx2d, a.pts, a.color);
-        });
+      function paint(a) {
+        if (a.type === 'arrow') paintArrow(fullCtx, a.x1, a.y1, a.x2, a.y2, a.color);
+        else if (a.type === 'box') paintBox(fullCtx, a.x1, a.y1, a.x2, a.y2, a.color);
+        else if (a.type === 'blur') paintBlur(fullCtx, a.x1, a.y1, a.x2, a.y2);
+        else if (a.type === 'draw') paintPath(fullCtx, a.pts, a.color);
+      }
+
+      /** draft: what is being drawn right now, on top of the rest. */
+      function render(draft) {
+        if (!full.width) return;
+        fullCtx.clearRect(0, 0, full.width, full.height);
+        fullCtx.drawImage(baseImg, 0, 0);
+        annotations.forEach(paint);
+        if (draft) paint(draft);
+        view = cropped();
+        if (canvas.width !== view.w || canvas.height !== view.h) {
+          canvas.width = view.w;
+          canvas.height = view.h;
+        }
+        ctx2d.clearRect(0, 0, view.w, view.h);
+        ctx2d.drawImage(full, view.x, view.y, view.w, view.h, 0, 0, view.w, view.h);
       }
 
       function close(result) {

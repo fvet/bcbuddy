@@ -130,7 +130,7 @@ applies. The value is also in
 
 ## 4. Skip the download warning for report emails
 
-This step is optional. When someone sends a report with **Email** in
+This step is optional. When someone sends a report with **Open email** in
 [Help & feedback](help-feedback.md), BC Buddy saves it as an `.eml` file and
 opens it in Outlook. The browser treats `.eml` as a file type that can be
 harmful and, for a file with no reputation, asks *Keep this file?* first. To
@@ -158,7 +158,7 @@ If your organisation already sets this policy, add the entry to your list.
 On a test computer, open `edge://policy` or `chrome://policy` and look for
 `sharedConfigUrl`, and any other value you set, under BC Buddy's ID, and for
 the extension settings and the file type exemption without an error. Send a
-test report with **Email** and check that Outlook opens it without the
+test report with **Open email** and check that Outlook opens it without the
 warning. Open Business Central and check that the colours and the shared
 rules are there. Then roll out to a small pilot group before everyone.
 

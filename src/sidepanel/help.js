@@ -12,7 +12,7 @@
 //   most 1920 px on the long side and stored as JPEG (`MAX_SHOT_SIDE`), so nine
 //   of them stay below what a mail server takes. Only on a tab that is
 //   Business Central: the top frame answers `bcb:support-context`.
-// - **Area selection and drawing editor** (arrow, pen, box, blur) are
+// - **Area selection and drawing editor** (arrow, pen, box, blur, crop) are
 //   `src/support/support-overlay.js`, injected with `chrome.scripting` into the
 //   top frame only while one runs, inside a closed shadow root. What comes back
 //   is checked again: a PNG or JPEG data URL of bounded size, at most 300
@@ -127,7 +127,7 @@
   var MAX_ANNOTATIONS = 300;
   var MAX_POINTS = 20000;
   var MAX_COORD = 100000;
-  var ANNOTATION_TYPES = ['arrow', 'draw', 'box', 'blur'];
+  var ANNOTATION_TYPES = ['arrow', 'draw', 'box', 'blur', 'crop'];
   var HEX_RE = /^#[0-9a-fA-F]{6}$/;
   var SAVE_DELAY_MS = 400;
   // The {title} in the subject: the start of the first step's text.
@@ -1138,12 +1138,13 @@
     return out;
   }
 
-  function captureTab() {
+  /** full: the whole window, so BC also takes the room the panel had. */
+  function captureTab(full) {
     function shoot() { return chrome.tabs.captureVisibleTab(windowId, { format: 'png' }); }
     // The panel is part of the tab, so it hides for the shot.
     var tabId = here.tabId;
     function hide(on) {
-      return chrome.tabs.sendMessage(tabId, { type: 'bcb:dock-capturing', on: on }, { frameId: 0 });
+      return chrome.tabs.sendMessage(tabId, { type: 'bcb:dock-capturing', on: on, full: !!full }, { frameId: 0 });
     }
     return hide(true).then(shoot).finally(function () { return hide(false); });
   }
@@ -1212,7 +1213,7 @@
     setStatus('help-status', '');
     var from = { title: here.title, url: here.url };
     setBusy(true);
-    captureTab().then(function (dataUrl) {
+    captureTab(true).then(function (dataUrl) {
       return shrink(dataUrl).then(function (small) {
         setBusy(false);
         addShot(small, from);
